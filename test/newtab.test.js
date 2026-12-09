@@ -10,11 +10,14 @@ const errorMsgsContent = fs.readFileSync(path.join(process.cwd(), 'extension', '
 const configContent = fs.readFileSync(path.join(process.cwd(), 'extension', 'config.js'), 'utf-8').replace('export const', 'const');
 const locationContent = fs.readFileSync(path.join(process.cwd(), 'extension', 'location.js'), 'utf-8').replace('export async function', 'async function');
 
+const availabilityContent = fs.readFileSync(path.join(process.cwd(), 'extension', 'availability.js'), 'utf-8').replace(/import .*?;/, '').replace(/export /g, '');
+
 function inlineScript(source) {
   return source
     .replace(/import \{ classifyRefreshError, isInvalidZipError \} from "\.\/error-messages\.js";/, errorMsgsContent)
     .replace(/import \{ BACKEND_URL \} from "\.\/config\.js";/, configContent)
-    .replace(/import \{ locationFromBrowser \} from "\.\/location\.js";/, locationContent);
+    .replace(/import \{ locationFromBrowser \} from "\.\/location\.js";/, locationContent)
+    .replace(/import \{ AVAILABILITY_MAX_AGE_MS, fetchAvailableIds \} from "\.\/availability\.js";/, () => availabilityContent);
 }
 
 describe('newtab.js DOM manipulation', () => {
@@ -1673,7 +1676,7 @@ describe('newtab.js DOM manipulation', () => {
           // Old, but inside the 7-day revalidation window. A refresh (a new
           // page of cats) never fires off elapsed time alone -- STALE_MS was
           // removed for that reason; only the seen ratio triggers one. Age past
-          // 7 days triggers a separate, page-free revalidation instead (see
+          // 3 days triggers a separate, page-free revalidation instead (see
           // 'stale pool revalidation' below).
           fetchedAt: Date.now() - (1000 * 60 * 60 * 24),
           seenIds: [] // 0 of 2 seen — well under the 85% refresh threshold
@@ -1964,8 +1967,8 @@ describe('newtab.js DOM manipulation', () => {
     };
 
     describe('when it runs', () => {
-      it('does not validate a pool that was fetched within the last 7 days', async () => {
-        store.feedCache = poolCache({ fetchedAt: Date.now() - 6 * DAY });
+      it('does not validate a pool that was fetched within the last 3 days', async () => {
+        store.feedCache = poolCache({ fetchedAt: Date.now() - 3 * DAY + 60_000 });
 
         await window.start();
 
@@ -1974,8 +1977,8 @@ describe('newtab.js DOM manipulation', () => {
         assert.ok(['Cat1', 'Cat2', 'Cat3'].includes(shownName()));
       });
 
-      it('validates a pool whose fetchedAt is 7 or more days old and has no validatedAt (a cache from before this field existed)', async () => {
-        store.feedCache = poolCache({ fetchedAt: Date.now() - 7 * DAY - 1000 });
+      it('validates a pool whose fetchedAt is 3 or more days old and has no validatedAt (a cache from before this field existed)', async () => {
+        store.feedCache = poolCache({ fetchedAt: Date.now() - 3 * DAY - 1000 });
         availability = serverSays(['1', '2', '3']);
 
         await window.start();

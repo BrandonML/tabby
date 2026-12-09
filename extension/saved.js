@@ -1,4 +1,7 @@
+import { AVAILABILITY_MAX_AGE_MS, fetchAvailableIds } from "./availability.js";
+
 const $ = (id) => document.getElementById(id);
+const CHECK_TIMEOUT_MS = 5000;
 
 // Mirrors faq.js's close/back navigation.
 $("back-to-tabby").addEventListener("click", () => {
@@ -123,7 +126,14 @@ function buildSavedItem(saved) {
   // here instead of showing two links to one destination.
   const rescueUrl = saved.rescueUrl || saved.profileUrl;
   const showRescueLink = Boolean(rescueUrl) && rescueUrl !== saved.profileUrl;
-  if (rescueUrl || saved.profileUrl) {
+  if (saved.unlisted) {
+    // The listing is gone (adopted, or pulled as bad data), so its stored
+    // links can no longer be trusted -- name the rescue, link nowhere.
+    const statusP = document.createElement("p");
+    statusP.className = "saved-item-links saved-item-unlisted";
+    statusP.textContent = [saved.rescueName, "No longer listed"].filter(Boolean).join(" · ");
+    info.appendChild(statusP);
+  } else if (rescueUrl || saved.profileUrl) {
     const linksP = document.createElement("p");
     linksP.className = "saved-item-links";
     if (showRescueLink) {
@@ -178,4 +188,26 @@ async function render() {
   }
 }
 
-render();
+// A saved cat is a snapshot, so nothing else would ever notice its listing
+// being removed. Each one is re-checked only once it's AVAILABILITY_MAX_AGE_MS
+// past its last check (or its save), to keep API calls low. The list is
+// already on screen by now, and any failure leaves it as it was.
+async function checkSavedAvailability() {
+  if (navigator.onLine === false) return;
+  const now = Date.now();
+  const due = (await getSavedCats()).filter((saved) => !(now - (saved.checkedAt ?? Date.parse(saved.savedAt)) < AVAILABILITY_MAX_AGE_MS));
+  if (!due.length) return;
+  try {
+    const checkedIds = new Set(due.map((saved) => saved.id));
+    const availableIds = await fetchAvailableIds([...checkedIds], AbortSignal.timeout(CHECK_TIMEOUT_MS));
+    // Re-read: a cat may have been removed or saved while the check ran.
+    const latest = await getSavedCats();
+    const next = latest.map((saved) => checkedIds.has(saved.id) ? { ...saved, checkedAt: now, unlisted: !availableIds.has(saved.id) } : saved);
+    await chrome.storage.local.set({ savedCats: next });
+    if (next.some((saved, i) => Boolean(saved.unlisted) !== Boolean(latest[i].unlisted))) await render();
+  } catch (error) {
+    console.error("[tabby]", error);
+  }
+}
+
+render().then(checkSavedAvailability);
