@@ -14,11 +14,11 @@ Tabby does not collect your name, email address, browsing history, or any other 
 
 ## How Data Is Used
 
-Your location or ZIP code is sent to Tabby's own backend server, which uses it to search RescueGroups.org for adoptable cats near that location. Separately, at most about once a week, Tabby sends the public listing IDs of the cats it has cached on your device (not your location, and nothing that identifies you) to the same backend, which passes them to RescueGroups.org to check whether those listings are still available so removed ones can be dropped. The backend does not store them. Nothing else is sent — no browsing history, no device identifiers, no data from other tabs or sites.
+Your location or ZIP code is sent to Tabby's own backend server, which uses it to search RescueGroups.org for adoptable cats near that location. Separately, at most about once every three days, Tabby sends the public listing IDs of the cats it has cached or you have saved on your device (not your location, and nothing that identifies you) to the same backend, which passes them to RescueGroups.org to check whether those listings are still available so removed ones can be dropped. The backend does not store them. Nothing else is sent — no browsing history, no device identifiers, no data from other tabs or sites.
 
 ## How Data Is Stored
 
-Your location/ZIP code and the most recently fetched batch of cat listings are stored locally on your device, using the browser's local extension storage (`chrome.storage.local` — the same API on both Chrome and Edge, since Edge is Chromium-based). This data is **not** synced to Google's, Microsoft's, or any other cloud service, and never leaves your device except for the search request and the periodic availability check described above.
+Your location/ZIP code, the most recently fetched batch of cat listings, and any cats you save are stored locally on your device, using the browser's local extension storage (`chrome.storage.local` — the same API on both Chrome and Edge, since Edge is Chromium-based). This data is **not** synced to Google's, Microsoft's, or any other cloud service, and never leaves your device except for the search request and the periodic availability check described above.
 
 On the server side, Tabby's backend keeps a short-lived (a few minutes) cache of search results, keyed only by a rounded location and page number — never by anything that identifies you personally, such as an IP address, account, or device ID. This cache exists purely to avoid making duplicate requests to RescueGroups.org and is not linked to you as an individual.
 

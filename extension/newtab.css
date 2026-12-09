@@ -505,6 +505,7 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
 .saved-item-name { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; margin: 0; }
 .saved-item-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-soft); margin: 2px 0 0; }
 .saved-item-links { margin: 4px 0 0; font-size: 0.8125rem; }
+.saved-item-unlisted { color: var(--stamp); }
 .saved-item-links a { color: var(--moss-dark); text-decoration: underline; text-underline-offset: 2px; }
 .saved-item-remove {
   flex-shrink: 0;

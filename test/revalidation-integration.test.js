@@ -9,7 +9,7 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert";
 import { cache, server, resetAlertStateForTests, resetRateLimitsForTests } from "../server/index.js";
-import { openNewtab } from "../test-support/newtab-harness.js";
+import { openNewtab, openSaved } from "../test-support/newtab-harness.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 const RG_ORIGIN = "https://api.rescuegroups.org/";
@@ -124,7 +124,7 @@ describe("stale cache revalidation, real extension code against the real server 
 
   it("does nothing at all for a cache that was checked recently", async () => {
     await seedPool(idRange(1001, 12));
-    timePasses(6);
+    timePasses(2);
 
     const tab = await openTab();
 
@@ -170,6 +170,21 @@ describe("stale cache revalidation, real extension code against the real server 
     assert.deepStrictEqual(store.feedCache.cards.map((card) => card.id), idRange(2001, 5), "nothing from the dead pool was kept");
     assert.strictEqual(store.feedCache.page, 1);
     assert.ok(/^Cat 200\d$/.test(tab.shownName()), `only a fresh cat is shown, got ${tab.shownName()}`);
+  });
+
+  it("marks a saved cat that is no longer listed and removes its links", async () => {
+    const savedAt = new Date(Date.now() - 4 * DAY).toISOString();
+    store.savedCats = ["1001", "1002"].map((id) => ({ id, name: `Cat ${id}`, imageUrl: `https://cdn.rescuegroups.org/pic/${id}.jpg`, rescueName: "Test Rescue", profileUrl: `https://rescue.example.org/${id}`, savedAt }));
+    rg.available = ["1001"];
+
+    const page = openSaved({ backendUrl, store });
+    await page.settled();
+
+    assert.deepStrictEqual(rg.requestsOfKind("byId").map((request) => request.ids), [["1001", "1002"]]);
+    assert.deepStrictEqual(store.savedCats.map((cat) => cat.unlisted), [false, true]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.strictEqual(page.window.document.querySelectorAll(".saved-item-unlisted").length, 1);
+    assert.strictEqual(page.window.document.querySelectorAll(".saved-item-links a").length, 1);
   });
 
   it("asks about a pool larger than 100 cats in two requests through the real server", async () => {

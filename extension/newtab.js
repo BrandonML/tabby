@@ -1,6 +1,7 @@
 import { classifyRefreshError, isInvalidZipError } from "./error-messages.js";
 import { BACKEND_URL } from "./config.js";
 import { locationFromBrowser } from "./location.js";
+import { AVAILABILITY_MAX_AGE_MS, fetchAvailableIds } from "./availability.js";
 
 const FRESH_MS = 5 * 60 * 1000;
 // A refresh replaces only the *seen* cards in the pool (kept unseen ones
@@ -12,17 +13,15 @@ const FRESH_MS = 5 * 60 * 1000;
 const SEEN_REFRESH_RATIO = 0.85;
 // Waiting has one cost, though (issue #79): a light user can take weeks to
 // reach the seen ratio, and listings get adopted or removed in the meantime.
-// So a pool that hasn't been checked for MAX_POOL_AGE_MS gets its ids
+// So a pool that hasn't been checked for AVAILABILITY_MAX_AGE_MS gets its ids
 // revalidated against RescueGroups in a cheap request per 100 ids (see revalidatePool)
 // -- dead cards are dropped, every still-available unseen card is kept, and
 // `page` never advances. It fails open: any error just serves the cache as
 // before, and VALIDATE_RETRY_COOLDOWN_MS keeps a down server from delaying
 // every new tab (each attempt can block the first render for up to
 // VALIDATE_TIMEOUT_MS).
-const MAX_POOL_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const VALIDATE_TIMEOUT_MS = 2000;
 const VALIDATE_RETRY_COOLDOWN_MS = 60 * 60 * 1000;
-const VALIDATE_BATCH_SIZE = 100; // the server's per-request id cap
 // RescueGroups' photo height/width ratio is a continuous spread, not two
 // clusters (sampled live across 5 metros: ~52% land in 0.9-1.1, but the
 // portrait side alone stretches from 1.1 to 2.3+ with no natural gap) — a
@@ -925,16 +924,7 @@ function poolNeedsRevalidation(feedCache) {
   const validatedAt = poolValidatedAt(feedCache);
   if (validatedAt === null) return false;
   const now = Date.now();
-  return now - validatedAt >= MAX_POOL_AGE_MS && now >= (Number(feedCache.validationRetryAfter) || 0);
-}
-
-async function fetchAvailableIds(ids, signal) {
-  const backendUrl = BACKEND_URL.replace(/\/$/, "");
-  const response = await fetch(`${backendUrl}/api/validate-cats`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids }), signal });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not validate cats.");
-  const { availableIds } = await response.json();
-  if (!Array.isArray(availableIds)) throw new Error("Malformed validation response.");
-  return availableIds.map(String);
+  return now - validatedAt >= AVAILABILITY_MAX_AGE_MS && now >= (Number(feedCache.validationRetryAfter) || 0);
 }
 
 // The cache as it is in storage right now, falling back to the copy this
@@ -955,11 +945,7 @@ async function revalidatePool(feedCache) {
   if (navigator.onLine === false) return { feedCache, allGone: false };
   try {
     const checkedIds = [...new Set(feedCache.cards.map((card) => card.id))];
-    const signal = AbortSignal.timeout(VALIDATE_TIMEOUT_MS);
-    const availableIds = new Set();
-    for (let i = 0; i < checkedIds.length; i += VALIDATE_BATCH_SIZE) {
-      (await fetchAvailableIds(checkedIds.slice(i, i + VALIDATE_BATCH_SIZE), signal)).forEach((id) => availableIds.add(id));
-    }
+    const availableIds = await fetchAvailableIds(checkedIds, AbortSignal.timeout(VALIDATE_TIMEOUT_MS));
     const goneIds = new Set(checkedIds.filter((id) => !availableIds.has(id)));
 
     // Only ids that were actually checked can be dropped, so a card another
