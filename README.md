@@ -88,11 +88,12 @@ Add a row here as part of every release PR — see [RELEASE.md](RELEASE.md).
 ## Validation
 
 ```powershell
+npm.cmd run format:check
 npm.cmd run lint
 npm.cmd test
 ```
 
-Both run in CI as part of the same required `test` check; a lint failure blocks merge exactly like a test failure. Linting is `eslint.config.js`, no separate config file per directory — it enforces `no-eval`/`no-implied-eval`/`no-new-func`/`no-script-url` repo-wide (see the shared `dev.rules.security-code` rule) on top of `eslint:recommended`, deliberately without a formatter (no Prettier) or stylistic rules beyond that.
+Both run in CI as part of the same required `test` check; a lint failure blocks merge exactly like a test failure. Linting is `eslint.config.js`, no separate config file per directory — it enforces `no-eval`/`no-implied-eval`/`no-new-func`/`no-script-url` repo-wide (see the shared `dev.rules.security-code` rule) on top of `eslint:recommended`, with no stylistic lint rules beyond that. Formatting is Prettier (`npm run format`, config in `.prettierrc.json`), checked in CI by `npm run format:check` before lint.
 
 Run the live tests against the real API before every release (see [RELEASE.md](RELEASE.md)) and before merging any change to search radius, pagination, or the RescueGroups query contract. `test:live` runs everything in `test-live/`: the pagination/radius contract and the by-id availability contract (`rescuegroups.live.js`), and the stale-cache revalidation flow end to end (`stale-cache.live.js`, which starts the real server in-process and drives the real `newtab.js` against the real API, so nothing needs to be running first). It requires a real `RG_API_KEY` (loaded from `.env`, same as `start:server`) and is excluded from `npm test`/CI by design:
 
