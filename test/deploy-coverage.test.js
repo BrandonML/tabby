@@ -40,7 +40,7 @@ describe("release safety net covers every server route", () => {
     it(`is described in ${doc}`, () => {
       const text = read(doc);
       for (const route of serverRoutes) {
-        assert.ok(text.includes(route), `${doc} never mentions ${route} -- update it (AGENTS.md's "Documentation & Asset Currency")`);
+        assert.ok(text.includes(route), `${doc} never mentions ${route} -- update it (AGENTS.md section 6, docs map)`);
       }
     });
   }
