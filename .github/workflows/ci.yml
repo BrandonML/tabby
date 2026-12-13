@@ -6,22 +6,33 @@ on:
   pull_request:
     branches: [main, dev]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Matches the Dockerfile's node:22-alpine so CI runs the same Node
       # version the server actually deploys on.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+        continue-on-error: true   # make blocking once the baseline is clean
 
       # The live RescueGroups integration test hits the real API and needs a
       # real key -- it's excluded from CI on purpose (see README "Run the

@@ -1,9 +1,8 @@
 import js from "@eslint/js";
 import globals from "globals";
 
-// Security rules called out explicitly in AGENTS.md's "Security-First
-// Coding" section -- not part of eslint:recommended, so listed here to
-// actually enforce what that document already claims is required.
+// Security rules from the shared coding rules (dev.rules.security-code) --
+// not part of eslint:recommended, so listed here to actually enforce them.
 const securityRules = {
   "no-eval": "error",
   "no-implied-eval": "error",
