@@ -1,6 +1,11 @@
 import { describe, it, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert";
-import { cache, server, resetAlertStateForTests, resetRateLimitsForTests } from "../server/index.js";
+import {
+  cache,
+  server,
+  resetAlertStateForTests,
+  resetRateLimitsForTests
+} from "../server/index.js";
 import http from "node:http";
 import net from "node:net";
 
@@ -24,7 +29,7 @@ describe("server cache", () => {
     process.env.RG_API_KEY = "test-key";
 
     // Mock global fetch to return a fake successful response
-    mock.method(global, 'fetch', async (_url, _options) => {
+    mock.method(global, "fetch", async (_url, _options) => {
       return {
         ok: true,
         json: async () => ({
@@ -36,20 +41,23 @@ describe("server cache", () => {
 
     const makeRequest = (zip) => {
       return new Promise((resolve, reject) => {
-        const req = http.request({
-          hostname: '127.0.0.1',
-          port: port,
-          path: '/api/nearby-cats',
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
+        const req = http.request(
+          {
+            hostname: "127.0.0.1",
+            port: port,
+            path: "/api/nearby-cats",
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            }
+          },
+          (res) => {
+            let data = "";
+            res.on("data", (chunk) => (data += chunk));
+            res.on("end", () => resolve(JSON.parse(data)));
           }
-        }, (res) => {
-          let data = '';
-          res.on('data', chunk => data += chunk);
-          res.on('end', () => resolve(JSON.parse(data)));
-        });
-        req.on('error', reject);
+        );
+        req.on("error", reject);
         req.write(JSON.stringify({ location: { postalcode: zip } }));
         req.end();
       });
@@ -120,12 +128,12 @@ describe("server routing and behavior", () => {
 
   const request = (options, body = null) => {
     return new Promise((resolve, reject) => {
-      const req = http.request({ ...options, hostname: '127.0.0.1', port }, (res) => {
-        let data = '';
-        res.on('data', chunk => data += chunk);
-        res.on('end', () => resolve({ res, data }));
+      const req = http.request({ ...options, hostname: "127.0.0.1", port }, (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () => resolve({ res, data }));
       });
-      req.on('error', reject);
+      req.on("error", reject);
       if (body !== null) {
         req.write(body);
       }
@@ -135,13 +143,13 @@ describe("server routing and behavior", () => {
 
   it("POST /api/nearby-cats with valid body returns 200 with expected shape and CORS headers", async () => {
     process.env.RG_API_KEY = "test-key";
-    mock.method(global, 'fetch', async () => ({
+    mock.method(global, "fetch", async () => ({
       ok: true,
       json: async () => ({ data: [], included: [] })
     }));
 
     const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "12345" } })
     );
 
@@ -158,7 +166,7 @@ describe("server routing and behavior", () => {
   it("A second identical request within CACHE_MS returns the cached result (cached: true)", async () => {
     process.env.RG_API_KEY = "test-key";
     let fetchCalls = 0;
-    mock.method(global, 'fetch', async () => {
+    mock.method(global, "fetch", async () => {
       fetchCalls++;
       return {
         ok: true,
@@ -169,14 +177,14 @@ describe("server routing and behavior", () => {
     const bodyStr = JSON.stringify({ location: { postalcode: "12345" } });
 
     // First request
-    const req1 = await request({ path: '/api/nearby-cats', method: 'POST' }, bodyStr);
+    const req1 = await request({ path: "/api/nearby-cats", method: "POST" }, bodyStr);
     assert.strictEqual(req1.res.statusCode, 200);
     const body1 = JSON.parse(req1.data);
     assert.strictEqual(body1.cached, false);
     assert.strictEqual(fetchCalls, 4); // RADIUS_STEPS triggers 4 fetches if no results
 
     // Second request
-    const req2 = await request({ path: '/api/nearby-cats', method: 'POST' }, bodyStr);
+    const req2 = await request({ path: "/api/nearby-cats", method: "POST" }, bodyStr);
     assert.strictEqual(req2.res.statusCode, 200);
     const body2 = JSON.parse(req2.data);
     assert.strictEqual(body2.cached, true);
@@ -184,7 +192,7 @@ describe("server routing and behavior", () => {
   });
 
   it("OPTIONS returns 204 with the correct CORS headers", async () => {
-    const { res, data } = await request({ path: '/api/nearby-cats', method: 'OPTIONS' });
+    const { res, data } = await request({ path: "/api/nearby-cats", method: "OPTIONS" });
     assert.strictEqual(res.statusCode, 204);
     assert.strictEqual(res.headers["access-control-allow-origin"], "*");
     assert.strictEqual(res.headers["access-control-allow-methods"], "POST, OPTIONS");
@@ -193,7 +201,7 @@ describe("server routing and behavior", () => {
   });
 
   it("GET /api/nearby-cats returns 405 with an Allow header", async () => {
-    const { res, data } = await request({ path: '/api/nearby-cats', method: 'GET' });
+    const { res, data } = await request({ path: "/api/nearby-cats", method: "GET" });
     assert.strictEqual(res.statusCode, 405);
     assert.strictEqual(res.headers["allow"], "POST");
     const body = JSON.parse(data);
@@ -201,14 +209,14 @@ describe("server routing and behavior", () => {
   });
 
   it("An unknown path returns 404", async () => {
-    const { res, data } = await request({ path: '/api/unknown', method: 'POST' });
+    const { res, data } = await request({ path: "/api/unknown", method: "POST" });
     assert.strictEqual(res.statusCode, 404);
     const body = JSON.parse(data);
     assert.strictEqual(body.error, "Not found");
   });
 
   it("GET /healthz returns 200 with status ok", async () => {
-    const { res, data } = await request({ path: '/healthz', method: 'GET' });
+    const { res, data } = await request({ path: "/healthz", method: "GET" });
     assert.strictEqual(res.statusCode, 200);
     const body = JSON.parse(data);
     assert.strictEqual(body.status, "ok");
@@ -216,7 +224,7 @@ describe("server routing and behavior", () => {
 
   it("GET /healthz reports null sha when NF_DEPLOYMENT_SHA is unset, as in local dev", async () => {
     delete process.env.NF_DEPLOYMENT_SHA;
-    const { data } = await request({ path: '/healthz', method: 'GET' });
+    const { data } = await request({ path: "/healthz", method: "GET" });
     const body = JSON.parse(data);
     assert.strictEqual(body.sha, null);
   });
@@ -224,7 +232,7 @@ describe("server routing and behavior", () => {
   it("GET /healthz reports NF_DEPLOYMENT_SHA when Northflank has injected it, so a post-deploy check can confirm the new code is live", async () => {
     process.env.NF_DEPLOYMENT_SHA = "abc1234";
     try {
-      const { data } = await request({ path: '/healthz', method: 'GET' });
+      const { data } = await request({ path: "/healthz", method: "GET" });
       const body = JSON.parse(data);
       assert.strictEqual(body.sha, "abc1234");
     } finally {
@@ -233,7 +241,7 @@ describe("server routing and behavior", () => {
   });
 
   it("POST /healthz returns 405 with an Allow header", async () => {
-    const { res, data } = await request({ path: '/healthz', method: 'POST' });
+    const { res, data } = await request({ path: "/healthz", method: "POST" });
     assert.strictEqual(res.statusCode, 405);
     assert.strictEqual(res.headers["allow"], "GET");
     const body = JSON.parse(data);
@@ -241,12 +249,9 @@ describe("server routing and behavior", () => {
   });
 
   it("An oversized body is rejected (413) without hanging", async () => {
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
     const bigBody = "x".repeat(16385);
-    const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
-      bigBody
-    );
+    const { res, data } = await request({ path: "/api/nearby-cats", method: "POST" }, bigBody);
     assert.strictEqual(res.statusCode, 413);
     const body = JSON.parse(data);
     assert.strictEqual(body.error, "Payload too large");
@@ -257,7 +262,7 @@ describe("server routing and behavior", () => {
   });
 
   it("A request whose body never finishes arriving times out with a real 408, not a bare connection reset", async () => {
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
     const originalTimeoutMs = process.env.REQUEST_BODY_TIMEOUT_MS;
     process.env.REQUEST_BODY_TIMEOUT_MS = "50";
     try {
@@ -269,15 +274,17 @@ describe("server routing and behavior", () => {
         const socket = net.connect(port, "127.0.0.1", () => {
           socket.write(
             "POST /api/nearby-cats HTTP/1.1\r\n" +
-            "Host: 127.0.0.1\r\n" +
-            "Content-Type: application/json\r\n" +
-            "Content-Length: 100\r\n" +
-            "\r\n" +
-            '{"location":'
+              "Host: 127.0.0.1\r\n" +
+              "Content-Type: application/json\r\n" +
+              "Content-Length: 100\r\n" +
+              "\r\n" +
+              '{"location":'
           );
         });
         let raw = "";
-        socket.on("data", (chunk) => { raw += chunk.toString(); });
+        socket.on("data", (chunk) => {
+          raw += chunk.toString();
+        });
         socket.on("close", () => {
           const [statusLine, ...rest] = raw.split("\r\n\r\n")[0].split("\r\n");
           const statusCode = Number(statusLine.split(" ")[1]);
@@ -305,9 +312,9 @@ describe("server routing and behavior", () => {
   });
 
   it("Malformed JSON body returns 400, not 502", async () => {
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
     const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       "{ location: "
     );
     assert.strictEqual(res.statusCode, 400);
@@ -317,84 +324,114 @@ describe("server routing and behavior", () => {
   });
 
   it("A location that fails validateLocation() returns 400 with the validation message", async () => {
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
     const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "123" } }) // Invalid length
     );
     assert.strictEqual(res.statusCode, 400);
     const body = JSON.parse(data);
-    assert.strictEqual(body.error, "Provide a five-digit postal code or valid latitude and longitude.");
+    assert.strictEqual(
+      body.error,
+      "Provide a five-digit postal code or valid latitude and longitude."
+    );
     assert.strictEqual(errorSpy.mock.callCount(), 1);
   });
 
   it("allows requests under the per-IP limit, then rejects further ones with 429", async () => {
-    mock.method(console, 'error', () => {});
+    mock.method(console, "error", () => {});
     // An invalid ZIP is a cheap, fast 400 -- rate limiting is checked before
     // the body is even parsed, so what the request would otherwise return
     // doesn't matter here.
     const badBody = JSON.stringify({ location: { postalcode: "123" } });
     for (let i = 0; i < 30; i++) {
-      const { res } = await request({ path: '/api/nearby-cats', method: 'POST' }, badBody);
-      assert.strictEqual(res.statusCode, 400, `request ${i + 1} of 30 should not be rate-limited yet`);
+      const { res } = await request({ path: "/api/nearby-cats", method: "POST" }, badBody);
+      assert.strictEqual(
+        res.statusCode,
+        400,
+        `request ${i + 1} of 30 should not be rate-limited yet`
+      );
     }
-    const { res, data } = await request({ path: '/api/nearby-cats', method: 'POST' }, badBody);
+    const { res, data } = await request({ path: "/api/nearby-cats", method: "POST" }, badBody);
     assert.strictEqual(res.statusCode, 429);
-    assert.ok(Number(res.headers['retry-after']) > 0);
-    assert.strictEqual(res.headers.connection, 'close', 'the unread body makes the connection unsafe to reuse');
-    assert.deepStrictEqual(JSON.parse(data), { error: "Too many requests. Please try again later." });
+    assert.ok(Number(res.headers["retry-after"]) > 0);
+    assert.strictEqual(
+      res.headers.connection,
+      "close",
+      "the unread body makes the connection unsafe to reuse"
+    );
+    assert.deepStrictEqual(JSON.parse(data), {
+      error: "Too many requests. Please try again later."
+    });
   });
 
   it("scopes the rate limit per client IP (via X-Forwarded-For), not globally", async () => {
-    mock.method(console, 'error', () => {});
+    mock.method(console, "error", () => {});
     const badBody = JSON.stringify({ location: { postalcode: "123" } });
     for (let i = 0; i < 30; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST', headers: { 'X-Forwarded-For': '1.2.3.4' } }, badBody);
+      await request(
+        { path: "/api/nearby-cats", method: "POST", headers: { "X-Forwarded-For": "1.2.3.4" } },
+        badBody
+      );
     }
-    const limited = await request({ path: '/api/nearby-cats', method: 'POST', headers: { 'X-Forwarded-For': '1.2.3.4' } }, badBody);
+    const limited = await request(
+      { path: "/api/nearby-cats", method: "POST", headers: { "X-Forwarded-For": "1.2.3.4" } },
+      badBody
+    );
     assert.strictEqual(limited.res.statusCode, 429);
 
-    const otherIp = await request({ path: '/api/nearby-cats', method: 'POST', headers: { 'X-Forwarded-For': '5.6.7.8' } }, badBody);
-    assert.strictEqual(otherIp.res.statusCode, 400, "a different client IP must not be affected by another IP's rate limit");
+    const otherIp = await request(
+      { path: "/api/nearby-cats", method: "POST", headers: { "X-Forwarded-For": "5.6.7.8" } },
+      badBody
+    );
+    assert.strictEqual(
+      otherIp.res.statusCode,
+      400,
+      "a different client IP must not be affected by another IP's rate limit"
+    );
   });
 
   it("does not rate-limit OPTIONS preflight or /healthz once /api/nearby-cats is limited", async () => {
-    mock.method(console, 'error', () => {});
+    mock.method(console, "error", () => {});
     const badBody = JSON.stringify({ location: { postalcode: "123" } });
     for (let i = 0; i < 31; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST' }, badBody);
+      await request({ path: "/api/nearby-cats", method: "POST" }, badBody);
     }
-    const optionsRes = await request({ path: '/api/nearby-cats', method: 'OPTIONS' });
+    const optionsRes = await request({ path: "/api/nearby-cats", method: "OPTIONS" });
     assert.strictEqual(optionsRes.res.statusCode, 204);
-    const healthRes = await request({ path: '/healthz', method: 'GET' });
+    const healthRes = await request({ path: "/healthz", method: "GET" });
     assert.strictEqual(healthRes.res.statusCode, 200);
   });
 
   it("Different page numbers for the same location are cached independently", async () => {
     process.env.RG_API_KEY = "test-key";
     let fetchCalls = 0;
-    mock.method(global, 'fetch', async () => {
+    mock.method(global, "fetch", async () => {
       fetchCalls++;
       return { ok: true, json: async () => ({ data: [], included: [] }) };
     });
 
     const page1 = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "12345" }, page: 1 })
     );
     assert.strictEqual(JSON.parse(page1.data).cached, false);
     assert.strictEqual(fetchCalls, 4); // RADIUS_STEPS triggers 4 fetches if no results
 
     const page2 = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "12345" }, page: 2 })
     );
-    assert.strictEqual(JSON.parse(page2.data).cached, false, "a different page must not reuse page 1's cache entry");
+    assert.strictEqual(
+      JSON.parse(page2.data).cached,
+      false,
+      "a different page must not reuse page 1's cache entry"
+    );
     assert.strictEqual(fetchCalls, 8);
 
     // Re-requesting page 1 within CACHE_MS should still hit its own entry
     const page1Again = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "12345" }, page: 1 })
     );
     assert.strictEqual(JSON.parse(page1Again.data).cached, true);
@@ -404,13 +441,13 @@ describe("server routing and behavior", () => {
   it("Forwards the requested page number to the RescueGroups API", async () => {
     process.env.RG_API_KEY = "test-key";
     const pagesRequested = [];
-    mock.method(global, 'fetch', async (url) => {
+    mock.method(global, "fetch", async (url) => {
       pagesRequested.push(new URL(url).searchParams.get("page"));
       return { ok: true, json: async () => ({ data: [], included: [] }) };
     });
 
     await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "54321" }, page: 3 })
     );
     assert.deepEqual(pagesRequested, ["3", "3", "3", "3"]);
@@ -419,13 +456,13 @@ describe("server routing and behavior", () => {
   it("An omitted or invalid page defaults to page 1", async () => {
     process.env.RG_API_KEY = "test-key";
     const pagesRequested = [];
-    mock.method(global, 'fetch', async (url) => {
+    mock.method(global, "fetch", async (url) => {
       pagesRequested.push(new URL(url).searchParams.get("page"));
       return { ok: true, json: async () => ({ data: [], included: [] }) };
     });
 
     await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "54322" }, page: -5 })
     );
     assert.deepEqual(pagesRequested, ["1", "1", "1", "1"]);
@@ -433,13 +470,13 @@ describe("server routing and behavior", () => {
 
   it("Mock findNearbyCats failing returns 502 with the generic error message", async () => {
     process.env.RG_API_KEY = "test-key";
-    mock.method(global, 'fetch', async () => {
+    mock.method(global, "fetch", async () => {
       throw new Error("Raw upstream crash");
     });
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
 
     const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "12345" } })
     );
 
@@ -455,16 +492,16 @@ describe("server routing and behavior", () => {
 
   it("RescueGroups rejecting an unrecognized ZIP returns 400 with the real detail, not a generic 502", async () => {
     process.env.RG_API_KEY = "test-key";
-    mock.method(global, 'fetch', async () => ({
+    mock.method(global, "fetch", async () => ({
       ok: false,
       status: 400,
       statusText: "Bad Request",
       json: async () => ({ errors: [{ detail: "97703 is not a recognized postalcode" }] })
     }));
-    const errorSpy = mock.method(console, 'error', () => {});
+    const errorSpy = mock.method(console, "error", () => {});
 
     const { res, data } = await request(
-      { path: '/api/nearby-cats', method: 'POST' },
+      { path: "/api/nearby-cats", method: "POST" },
       JSON.stringify({ location: { postalcode: "97703" } })
     );
 
@@ -493,21 +530,27 @@ describe("POST /api/validate-cats (issue #79)", () => {
     mock.restoreAll();
   });
 
-  const request = (options, body = null) => new Promise((resolve, reject) => {
-    const req = http.request({ ...options, hostname: "127.0.0.1", port }, (res) => {
-      let data = "";
-      res.on("data", (chunk) => data += chunk);
-      res.on("end", () => resolve({ res, data }));
+  const request = (options, body = null) =>
+    new Promise((resolve, reject) => {
+      const req = http.request({ ...options, hostname: "127.0.0.1", port }, (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () => resolve({ res, data }));
+      });
+      req.on("error", reject);
+      if (body !== null) req.write(body);
+      req.end();
     });
-    req.on("error", reject);
-    if (body !== null) req.write(body);
-    req.end();
-  });
-  const validate = (ids) => request({ path: "/api/validate-cats", method: "POST" }, JSON.stringify({ ids }));
+  const validate = (ids) =>
+    request({ path: "/api/validate-cats", method: "POST" }, JSON.stringify({ ids }));
 
   it("returns the ids RescueGroups still lists as available, with CORS headers", async () => {
     process.env.RG_API_KEY = "test-key";
-    const fetchSpy = mock.method(global, "fetch", async () => ({ ok: true, status: 200, json: async () => ({ data: [{ id: "101" }] }) }));
+    const fetchSpy = mock.method(global, "fetch", async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [{ id: "101" }] })
+    }));
 
     const { res, data } = await validate(["101", "202"]);
 
@@ -517,12 +560,18 @@ describe("POST /api/validate-cats (issue #79)", () => {
     assert.strictEqual(fetchSpy.mock.callCount(), 1, "one RescueGroups request per call");
     const [url, options] = fetchSpy.mock.calls[0].arguments;
     assert.match(url, /available\/cats\/haspic/);
-    assert.deepStrictEqual(JSON.parse(options.body).data.filters, [{ fieldName: "animals.id", operation: "equal", criteria: ["101", "202"] }]);
+    assert.deepStrictEqual(JSON.parse(options.body).data.filters, [
+      { fieldName: "animals.id", operation: "equal", criteria: ["101", "202"] }
+    ]);
   });
 
   it("is never served from the response cache, and does not populate it", async () => {
     process.env.RG_API_KEY = "test-key";
-    const fetchSpy = mock.method(global, "fetch", async () => ({ ok: true, status: 200, json: async () => ({ data: [] }) }));
+    const fetchSpy = mock.method(global, "fetch", async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ data: [] })
+    }));
 
     await validate(["101"]);
     await validate(["101"]);
@@ -545,11 +594,25 @@ describe("POST /api/validate-cats (issue #79)", () => {
   it("rejects invalid ids with a 400 and never calls RescueGroups", async () => {
     process.env.RG_API_KEY = "test-key";
     mock.method(console, "error", () => {});
-    const fetchSpy = mock.method(global, "fetch", async () => ({ ok: true, json: async () => ({ data: [] }) }));
+    const fetchSpy = mock.method(global, "fetch", async () => ({
+      ok: true,
+      json: async () => ({ data: [] })
+    }));
 
-    for (const ids of [undefined, "101", [], ["abc"], ["101", null], Array.from({ length: 101 }, (_, i) => String(i + 1))]) {
+    for (const ids of [
+      undefined,
+      "101",
+      [],
+      ["abc"],
+      ["101", null],
+      Array.from({ length: 101 }, (_, i) => String(i + 1))
+    ]) {
       const { res, data } = await validate(ids);
-      assert.strictEqual(res.statusCode, 400, `ids=${JSON.stringify(ids)?.slice(0, 40)} should be a 400`);
+      assert.strictEqual(
+        res.statusCode,
+        400,
+        `ids=${JSON.stringify(ids)?.slice(0, 40)} should be a 400`
+      );
       assert.strictEqual(JSON.parse(data).error, "Provide 1 to 100 numeric animal ids.");
     }
     assert.strictEqual(fetchSpy.mock.callCount(), 0);
@@ -565,7 +628,9 @@ describe("POST /api/validate-cats (issue #79)", () => {
 
   it("returns 502 with the generic message when RescueGroups fails", async () => {
     process.env.RG_API_KEY = "test-key";
-    mock.method(global, "fetch", async () => { throw new Error("Raw upstream crash"); });
+    mock.method(global, "fetch", async () => {
+      throw new Error("Raw upstream crash");
+    });
     const errorSpy = mock.method(console, "error", () => {});
 
     const { res, data } = await validate(["101"]);
@@ -578,7 +643,8 @@ describe("POST /api/validate-cats (issue #79)", () => {
   it("shares the per-IP rate limit with /api/nearby-cats", async () => {
     mock.method(console, "error", () => {});
     const badNearby = JSON.stringify({ location: { postalcode: "123" } });
-    for (let i = 0; i < 15; i++) await request({ path: "/api/nearby-cats", method: "POST" }, badNearby);
+    for (let i = 0; i < 15; i++)
+      await request({ path: "/api/nearby-cats", method: "POST" }, badNearby);
     for (let i = 0; i < 15; i++) {
       const { res } = await validate(["abc"]);
       assert.strictEqual(res.statusCode, 400, `request ${i + 16} of 30 is still within the limit`);
@@ -617,12 +683,12 @@ describe("upstream failure alerting", () => {
 
   const request = (options, body = null) => {
     return new Promise((resolve, reject) => {
-      const req = http.request({ ...options, hostname: '127.0.0.1', port }, (res) => {
-        let data = '';
-        res.on('data', chunk => data += chunk);
-        res.on('end', () => resolve({ res, data }));
+      const req = http.request({ ...options, hostname: "127.0.0.1", port }, (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () => resolve({ res, data }));
       });
-      req.on('error', reject);
+      req.on("error", reject);
       if (body !== null) req.write(body);
       req.end();
     });
@@ -630,24 +696,40 @@ describe("upstream failure alerting", () => {
 
   it("does not alert when ALERT_WEBHOOK_URL is unset, even well past the threshold", async () => {
     let fetchCallCount = 0;
-    mock.method(global, 'fetch', async () => { fetchCallCount++; throw new Error("fetch failed"); });
+    mock.method(global, "fetch", async () => {
+      fetchCallCount++;
+      throw new Error("fetch failed");
+    });
     for (let i = 0; i < 8; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: String(20000 + i) } }));
+      await request(
+        { path: "/api/nearby-cats", method: "POST" },
+        JSON.stringify({ location: { postalcode: String(20000 + i) } })
+      );
     }
     // Exactly one fetch per request (the RescueGroups call) — no extra calls
     // sneaking in for a webhook alert that should never fire when unset.
-    assert.equal(fetchCallCount, 8, 'no ALERT_WEBHOOK_URL means alerting is a no-op, not an extra fetch call');
+    assert.equal(
+      fetchCallCount,
+      8,
+      "no ALERT_WEBHOOK_URL means alerting is a no-op, not an extra fetch call"
+    );
   });
 
   it("does not alert below the threshold (4 failures)", async () => {
     process.env.ALERT_WEBHOOK_URL = webhookUrl;
     let webhookCallCount = 0;
-    mock.method(global, 'fetch', async (url) => {
-      if (typeof url === "string" && url.startsWith(webhookUrl)) { webhookCallCount++; return { ok: true, json: async () => ({}) }; }
+    mock.method(global, "fetch", async (url) => {
+      if (typeof url === "string" && url.startsWith(webhookUrl)) {
+        webhookCallCount++;
+        return { ok: true, json: async () => ({}) };
+      }
       throw new Error("fetch failed");
     });
     for (let i = 0; i < 4; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: String(30000 + i) } }));
+      await request(
+        { path: "/api/nearby-cats", method: "POST" },
+        JSON.stringify({ location: { postalcode: String(30000 + i) } })
+      );
     }
     assert.equal(webhookCallCount, 0);
   });
@@ -656,7 +738,7 @@ describe("upstream failure alerting", () => {
     process.env.ALERT_WEBHOOK_URL = webhookUrl;
     let webhookCallCount = 0;
     let lastBody = null;
-    mock.method(global, 'fetch', async (url, opts) => {
+    mock.method(global, "fetch", async (url, opts) => {
       if (typeof url === "string" && url.startsWith(webhookUrl)) {
         webhookCallCount++;
         lastBody = JSON.parse(opts.body);
@@ -665,42 +747,74 @@ describe("upstream failure alerting", () => {
       throw new Error("fetch failed");
     });
     for (let i = 0; i < 5; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: String(40000 + i) } }));
+      await request(
+        { path: "/api/nearby-cats", method: "POST" },
+        JSON.stringify({ location: { postalcode: String(40000 + i) } })
+      );
     }
-    assert.equal(webhookCallCount, 1, 'the 5th failure should cross the threshold and fire exactly one alert');
+    assert.equal(
+      webhookCallCount,
+      1,
+      "the 5th failure should cross the threshold and fire exactly one alert"
+    );
     assert.ok(lastBody.content.includes("5 upstream failures"));
     assert.ok(lastBody.content.includes("fetch failed"));
 
     // A 6th failure right after should NOT re-alert (cooldown).
-    await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: "49999" } }));
-    assert.equal(webhookCallCount, 1, 'the cooldown should suppress a second alert immediately after the first');
+    await request(
+      { path: "/api/nearby-cats", method: "POST" },
+      JSON.stringify({ location: { postalcode: "49999" } })
+    );
+    assert.equal(
+      webhookCallCount,
+      1,
+      "the cooldown should suppress a second alert immediately after the first"
+    );
   });
 
   it("does not count routine 4xx validation errors toward the alert threshold", async () => {
     process.env.ALERT_WEBHOOK_URL = webhookUrl;
     let webhookCallCount = 0;
-    mock.method(global, 'fetch', async (url) => {
-      if (typeof url === "string" && url.startsWith(webhookUrl)) { webhookCallCount++; return { ok: true, json: async () => ({}) }; }
+    mock.method(global, "fetch", async (url) => {
+      if (typeof url === "string" && url.startsWith(webhookUrl)) {
+        webhookCallCount++;
+        return { ok: true, json: async () => ({}) };
+      }
       return { ok: true, json: async () => ({ data: [], included: [] }) };
     });
     // Invalid ZIPs never even reach fetch — they fail validation with 400.
     for (let i = 0; i < 8; i++) {
-      await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: "12" } }));
+      await request(
+        { path: "/api/nearby-cats", method: "POST" },
+        JSON.stringify({ location: { postalcode: "12" } })
+      );
     }
-    assert.equal(webhookCallCount, 0, '4xx validation failures are not upstream failures and must not trigger an alert');
+    assert.equal(
+      webhookCallCount,
+      0,
+      "4xx validation failures are not upstream failures and must not trigger an alert"
+    );
   });
 
   it("a webhook call failing does not affect the client-facing response", async () => {
     process.env.ALERT_WEBHOOK_URL = webhookUrl;
-    mock.method(global, 'fetch', async (url) => {
-      if (typeof url === "string" && url.startsWith(webhookUrl)) throw new Error("webhook unreachable");
+    mock.method(global, "fetch", async (url) => {
+      if (typeof url === "string" && url.startsWith(webhookUrl))
+        throw new Error("webhook unreachable");
       throw new Error("fetch failed");
     });
     let lastRes;
     for (let i = 0; i < 5; i++) {
-      const { res } = await request({ path: '/api/nearby-cats', method: 'POST' }, JSON.stringify({ location: { postalcode: String(50000 + i) } }));
+      const { res } = await request(
+        { path: "/api/nearby-cats", method: "POST" },
+        JSON.stringify({ location: { postalcode: String(50000 + i) } })
+      );
       lastRes = res;
     }
-    assert.strictEqual(lastRes.statusCode, 502, 'the real request still gets its normal error response even if the alert webhook itself fails');
+    assert.strictEqual(
+      lastRes.statusCode,
+      502,
+      "the real request still gets its normal error response even if the alert webhook itself fails"
+    );
   });
 });

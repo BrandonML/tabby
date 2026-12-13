@@ -6,7 +6,10 @@ describe("classifyRefreshError", () => {
   it("recognizes RescueGroups' actual 'not a recognized postalcode' wording (one word)", () => {
     // Literal upstream string RescueGroups returns for an unrecognized ZIP.
     const message = "RescueGroups HTTP 400: 97703 is not a recognized postalcode";
-    assert.strictEqual(classifyRefreshError(message), "That ZIP code looks invalid. Please update it.");
+    assert.strictEqual(
+      classifyRefreshError(message),
+      "That ZIP code looks invalid. Please update it."
+    );
   });
 
   it("still recognizes the two-word 'postal code' wording", () => {

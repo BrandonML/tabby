@@ -8,7 +8,12 @@
 
 :root {
   color-scheme: light;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
   background: #e4e1d3;
   color: #2a2620;
 
@@ -24,20 +29,68 @@
   --font-mono: ui-monospace, "IBM Plex Mono", "SF Mono", Consolas, monospace;
 }
 
-* { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; }
-.shell { width: min(620px, calc(100vw - 32px)); margin: 8vh auto; }
-
-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.brand { display: flex; align-items: baseline; gap: 10px; }
-.brand-rule { width: 1px; height: 13px; background: var(--card-edge); align-self: center; }
-.wordmark { font-family: var(--font-display); font-weight: 600; font-size: 0.95rem; letter-spacing: 0.01em; color: var(--ink); margin: 0; }
-.tagline { font-family: var(--font-display); font-style: italic; font-size: 14px; color: var(--ink-soft); margin: 0; }
-@media (max-width: 460px) {
-  .brand-rule, .tagline { display: none; }
+* {
+  box-sizing: border-box;
 }
-.eyebrow { letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; font-weight: 700; color: var(--ink-soft); }
-.header-actions { display: flex; align-items: center; gap: 4px; }
+body {
+  margin: 0;
+  min-width: 320px;
+}
+.shell {
+  width: min(620px, calc(100vw - 32px));
+  margin: 8vh auto;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.brand-rule {
+  width: 1px;
+  height: 13px;
+  background: var(--card-edge);
+  align-self: center;
+}
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  margin: 0;
+}
+.tagline {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0;
+}
+@media (max-width: 460px) {
+  .brand-rule,
+  .tagline {
+    display: none;
+  }
+}
+.eyebrow {
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
 
 button {
   border: 0;
@@ -49,7 +102,9 @@ button {
   color: var(--paper);
   cursor: pointer;
 }
-button:hover { background: var(--moss-dark); }
+button:hover {
+  background: var(--moss-dark);
+}
 .quiet {
   padding: 7px 10px;
   background: transparent;
@@ -60,7 +115,10 @@ button:hover { background: var(--moss-dark); }
   text-transform: uppercase;
   font-weight: 600;
 }
-.quiet:hover { background: transparent; text-decoration: underline; }
+.quiet:hover {
+  background: transparent;
+  text-decoration: underline;
+}
 
 /* Icon-only header/nav buttons (issues #50/#55) -- accessible name comes
    from aria-label since there's no visible text; title gives sighted mouse
@@ -78,16 +136,27 @@ button:hover { background: var(--moss-dark); }
   background: transparent;
   color: var(--moss-dark);
 }
-.icon-btn:hover { background: var(--wall); }
-.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover {
+  background: var(--wall);
+}
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
 
 /* Signals at least one saved cat exists (issue #43 follow-up) -- just a
    stroke-color change via currentColor, not a filled/solid heart, so the
    header icon doesn't start looking like a pressed toggle (it isn't one;
    it always just navigates to the Saved cats page). */
-.icon-btn.has-saved { color: var(--stamp); }
+.icon-btn.has-saved {
+  color: var(--stamp);
+}
 
-h1 { margin: 0; font-weight: 700; color: var(--ink); }
+h1 {
+  margin: 0;
+  font-weight: 700;
+  color: var(--ink);
+}
 
 .card {
   position: relative;
@@ -96,9 +165,12 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   border-radius: 14px;
   background: var(--paper);
   border: 1px solid var(--card-edge);
-  box-shadow: 0 1px 0 rgba(42, 38, 32, .04);
+  box-shadow: 0 1px 0 rgba(42, 38, 32, 0.04);
 }
-.card.loading { padding: 28px; color: var(--ink-soft); }
+.card.loading {
+  padding: 28px;
+  color: var(--ink-soft);
+}
 .card::before {
   content: "";
   position: absolute;
@@ -109,7 +181,7 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   height: 13px;
   border-radius: 50%;
   background: var(--wall);
-  box-shadow: inset 0 1px 2px rgba(42, 38, 32, .25);
+  box-shadow: inset 0 1px 2px rgba(42, 38, 32, 0.25);
   z-index: 2;
 }
 
@@ -132,15 +204,30 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
 /* Height bumped from 420 to 460 (issue #64) alongside the mild/tall ratio
    cutoff moving down to 1.3 in newtab.js -- the old 420px box was cropping
    34-46% of a mild-portrait photo's height off the bottom. */
-.photo-portrait-mild { height: min(55vh, 460px); object-position: top; }
-.photo-portrait { height: min(65vh, 560px); object-position: top; }
+.photo-portrait-mild {
+  height: min(55vh, 460px);
+  object-position: top;
+}
+.photo-portrait {
+  height: min(65vh, 560px);
+  object-position: top;
+}
 
 /* Overlaid on the photo itself (issues #40/#44) -- solid pills, distinct
    from the outlined .chip row below the photo, so they read as a callout
    rather than blending into the metadata. Laid out side by side (both
    anchored to the photo's top-left) so both can show at once (e.g. a
    senior cat newly available) without crowding. */
-.badges { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-direction: row; align-items: center; gap: 6px; }
+.badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
 .badge {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -155,8 +242,12 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   white-space: nowrap;
   vertical-align: baseline;
 }
-.badge.new { background: var(--moss); }
-.badge.senior { background: var(--stamp); }
+.badge.new {
+  background: var(--moss);
+}
+.badge.senior {
+  background: var(--stamp);
+}
 
 /* Save toggle (issue #43) -- mirrors .badges' overlay positioning but
    anchored top-right instead, so it never collides with the New/Senior
@@ -180,12 +271,24 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   color: var(--paper);
   cursor: pointer;
 }
-.save-btn svg { width: 18px; height: 18px; }
-.save-btn:hover { background: rgba(42, 38, 32, 0.6); }
-.save-btn.saved { color: var(--stamp); background: var(--paper); }
-.save-btn.saved:hover { background: var(--paper); }
+.save-btn svg {
+  width: 18px;
+  height: 18px;
+}
+.save-btn:hover {
+  background: rgba(42, 38, 32, 0.6);
+}
+.save-btn.saved {
+  color: var(--stamp);
+  background: var(--paper);
+}
+.save-btn.saved:hover {
+  background: var(--paper);
+}
 
-.content { padding: 16px 22px 22px; }
+.content {
+  padding: 16px 22px 22px;
+}
 
 .name {
   font-family: var(--font-display);
@@ -200,11 +303,23 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
    wrapping and the vw-based clamp above already absorb most long names,
    but a genuinely long one still reads better a size down than
    balance-wrapped at full size. */
-.name.name-long { font-size: clamp(1rem, 3.2vw, 1.25rem); }
+.name.name-long {
+  font-size: clamp(1rem, 3.2vw, 1.25rem);
+}
 
-.meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-soft); margin: 0.5rem 0 0.625rem; }
+.meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin: 0.5rem 0 0.625rem;
+}
 
-.chips { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 2px 0 14px; }
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin: 2px 0 14px;
+}
 .chip {
   font-family: var(--font-mono);
   font-size: 10.5px;
@@ -216,18 +331,55 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   padding: 3px 8px;
   display: inline-block;
 }
-.chip.pending { color: var(--stamp); transform: rotate(-2deg); }
-.chip.special-needs { color: var(--moss-dark); transform: rotate(1.5deg); }
+.chip.pending {
+  color: var(--stamp);
+  transform: rotate(-2deg);
+}
+.chip.special-needs {
+  color: var(--moss-dark);
+  transform: rotate(1.5deg);
+}
 
-.fee { font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-soft); margin: -0.375rem 0 0.875rem; }
+.fee {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin: -0.375rem 0 0.875rem;
+}
 
-.distance { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 400; color: var(--moss-dark); margin: 0 0 0.25rem; }
-.updated { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-soft); margin: 0 0 1rem; }
+.distance {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--moss-dark);
+  margin: 0 0 0.25rem;
+}
+.updated {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin: 0 0 1rem;
+}
 
-.rescue { font-size: 0.8125rem; font-weight: 400; color: var(--ink); margin: 0 0 1.375rem; }
-.rescue a { color: var(--moss-dark); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 2px; }
+.rescue {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink);
+  margin: 0 0 1.375rem;
+}
+.rescue a {
+  color: var(--moss-dark);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
 
-.card-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
 
 .profile {
   display: flex;
@@ -243,7 +395,9 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   font-size: 0.95rem;
   font-weight: 600;
 }
-.profile:hover { background: var(--moss-dark); }
+.profile:hover {
+  background: var(--moss-dark);
+}
 
 .share {
   flex: 1 1 auto;
@@ -254,7 +408,10 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   padding: 10.5px 16px;
   font-size: 0.95rem;
 }
-.share:hover { background: var(--moss); color: var(--paper); }
+.share:hover {
+  background: var(--moss);
+  color: var(--paper);
+}
 
 .share-menu {
   position: fixed;
@@ -267,7 +424,7 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   background: var(--paper);
   border: 1px solid var(--card-edge);
   border-radius: 10px;
-  box-shadow: 0 8px 24px rgba(42, 38, 32, .18);
+  box-shadow: 0 8px 24px rgba(42, 38, 32, 0.18);
 }
 .share-menu-item {
   background: transparent;
@@ -278,16 +435,35 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   padding: 9px 10px;
   border-radius: 6px;
 }
-.share-menu-item:hover { background: var(--wall); }
-
-@media (max-width: 360px) {
-  .photo-frame { width: calc(100% - 32px); margin: 16px 16px 0; }
-  .content { padding: 14px 16px 18px; }
+.share-menu-item:hover {
+  background: var(--wall);
 }
 
-.location-panel { margin-top: 18px; padding: 22px; border-radius: 14px; background: var(--paper); border: 1px solid var(--card-edge); }
-.location-panel h1 { font-size: 1.5rem; margin: 0 0 6px; }
-.location-panel p { color: var(--ink-soft); margin: 0 0 18px; }
+@media (max-width: 360px) {
+  .photo-frame {
+    width: calc(100% - 32px);
+    margin: 16px 16px 0;
+  }
+  .content {
+    padding: 14px 16px 18px;
+  }
+}
+
+.location-panel {
+  margin-top: 18px;
+  padding: 22px;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px solid var(--card-edge);
+}
+.location-panel h1 {
+  font-size: 1.5rem;
+  margin: 0 0 6px;
+}
+.location-panel p {
+  color: var(--ink-soft);
+  margin: 0 0 18px;
+}
 /* .location-panel p's specificity (a class + a type selector) beats a
    same-context single-class rule, so .panel-sub/.field-hint/.or-divider's
    own margins below are scoped through .location-panel too -- otherwise
@@ -298,22 +474,47 @@ h1 { margin: 0; font-weight: 700; color: var(--ink); }
   font-size: 14px;
   line-height: 1.5;
 }
-.location-actions { display: flex; flex-direction: column; gap: 10px; }
-.location-actions .primary, .location-actions .secondary { width: 100%; }
-.location-actions .secondary { background: transparent; color: var(--moss-dark); padding: 0; font-weight: 600; text-align: center; font-size: 13px; margin-top: .25rem; }
-.location-actions .secondary:hover { background: transparent; text-decoration: underline; }
+.location-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.location-actions .primary,
+.location-actions .secondary {
+  width: 100%;
+}
+.location-actions .secondary {
+  background: transparent;
+  color: var(--moss-dark);
+  padding: 0;
+  font-weight: 600;
+  text-align: center;
+  font-size: 13px;
+  margin-top: 0.25rem;
+}
+.location-actions .secondary:hover {
+  background: transparent;
+  text-decoration: underline;
+}
 
 /* This rule is to match the button height with the zip input height */
 button#use-location {
-    padding-top: 16px;
-    padding-bottom: 16px;
-    font-size: 14px;
-    line-height: 1.25;
-    box-sizing: border-box;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 14px;
+  line-height: 1.25;
+  box-sizing: border-box;
 }
 
-form { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
-.location-panel form { margin-top: 0; }
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+.location-panel form {
+  margin-top: 0;
+}
 .or-divider {
   display: flex;
   align-items: center;
@@ -326,10 +527,30 @@ form { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
   color: var(--ink-soft);
   margin: 8px 0;
 }
-.location-panel .or-divider { margin: 18px 0; }
-.or-divider span { flex: 1; height: 1px; background: var(--card-edge); }
-label { display: block; font-size: 13px; font-weight: 700; }
-input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px solid var(--card-edge); border-radius: 8px; font: inherit; background: var(--paper); color: var(--ink); }
+.location-panel .or-divider {
+  margin: 18px 0;
+}
+.or-divider span {
+  flex: 1;
+  height: 1px;
+  background: var(--card-edge);
+}
+label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin-top: 4px;
+  border: 1px solid var(--card-edge);
+  border-radius: 8px;
+  font: inherit;
+  background: var(--paper);
+  color: var(--ink);
+}
 
 .zip-field {
   display: flex;
@@ -340,8 +561,12 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   border-radius: 8px;
   background: var(--paper);
 }
-.zip-field:focus-within { box-shadow: 0 0 0 3px rgba(63, 93, 66, .22); }
-.zip-field .form-floating { flex: 1; }
+.zip-field:focus-within {
+  box-shadow: 0 0 0 3px rgba(63, 93, 66, 0.22);
+}
+.zip-field .form-floating {
+  flex: 1;
+}
 .zip-field input {
   margin-top: 0;
   border: 0;
@@ -358,21 +583,28 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 700;
-  letter-spacing: .08em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
 }
-.zip-field button:hover { background: #ddd2b6; }
+.zip-field button:hover {
+  background: #ddd2b6;
+}
 .zip-field button:focus-visible {
   outline: none;
   box-shadow: inset 0 0 0 2px var(--moss);
 }
-.location-panel .field-hint { margin: 8px 2px 0; font-size: 12.5px; }
+.location-panel .field-hint {
+  margin: 8px 2px 0;
+  font-size: 12.5px;
+}
 
-.form-floating { position: relative; }
+.form-floating {
+  position: relative;
+}
 
 .form-floating > input {
-  padding: 1rem .75rem;
+  padding: 1rem 0.75rem;
   font: inherit;
   font-size: 14px;
   line-height: 1.25;
@@ -385,7 +617,7 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   left: 0;
   z-index: 2;
   height: 100%;
-  padding: 1rem .75rem;
+  padding: 1rem 0.75rem;
   font-size: 13px;
   font-weight: 700;
   color: var(--ink-soft);
@@ -395,19 +627,21 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: opacity .1s ease-in-out, transform .1s ease-in-out;
+  transition:
+    opacity 0.1s ease-in-out,
+    transform 0.1s ease-in-out;
 }
 
 .form-floating > input:focus,
 .form-floating > input:not(:placeholder-shown) {
   padding-top: 1.625rem;
-  padding-bottom: .625rem;
+  padding-bottom: 0.625rem;
 }
 
 .form-floating > input:focus ~ label,
 .form-floating > input:not(:placeholder-shown) ~ label {
-  opacity: .65;
-  transform: scale(.85) translateY(-.5rem) translateX(.15rem);
+  opacity: 0.65;
+  transform: scale(0.85) translateY(-0.5rem) translateX(0.15rem);
 }
 
 .notice {
@@ -420,14 +654,33 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   align-items: baseline;
   flex-wrap: wrap;
 }
-.notice.notice-error { color: var(--stamp); }
-.notice a { color: inherit; }
+.notice.notice-error {
+  color: var(--stamp);
+}
+.notice a {
+  color: inherit;
+}
 /* Message text plus any links wrap together as one run of text -- see
    buildNoticeLinkButton()/showNotice() in newtab.js for why this can't just
    be a flex item like the icon (GitHub issue #29). */
-.notice-body { flex: 1 1 auto; min-width: 0; }
-.notice-link { color: var(--moss-dark); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; background: none; border: none; padding: 0; cursor: pointer; font: inherit; }
-.notice-link:hover { background: none; }
+.notice-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.notice-link {
+  color: var(--moss-dark);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+}
+.notice-link:hover {
+  background: none;
+}
 
 #explore-banner {
   border-bottom: 1px dashed var(--card-edge);
@@ -435,18 +688,39 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   margin-bottom: 12px;
   justify-content: space-between;
 }
-.explore-links { display: flex; gap: 12px; }
+.explore-links {
+  display: flex;
+  gap: 12px;
+}
 
 /* FAQ page (issue #50) -- native <details>/<summary> gives a collapsible
    accordion with zero JS and built-in keyboard/screen-reader support. */
-.faq-panel .panel-sub a { color: var(--moss-dark); text-decoration: underline; text-underline-offset: 2px; }
+.faq-panel .panel-sub a {
+  color: var(--moss-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 
-.faq-section { margin: 0 0 26px; }
-.faq-section:last-child { margin-bottom: 0; }
-.faq-section h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.25rem; color: var(--ink); margin: 0 0 4px; }
+.faq-section {
+  margin: 0 0 26px;
+}
+.faq-section:last-child {
+  margin-bottom: 0;
+}
+.faq-section h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.25rem;
+  color: var(--ink);
+  margin: 0 0 4px;
+}
 
-.faq-item { border-bottom: 1px solid var(--card-edge); }
-.faq-item:last-child { border-bottom: 0; }
+.faq-item {
+  border-bottom: 1px solid var(--card-edge);
+}
+.faq-item:last-child {
+  border-bottom: 0;
+}
 .faq-item summary {
   display: flex;
   align-items: center;
@@ -458,7 +732,9 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   cursor: pointer;
   list-style: none;
 }
-.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
 .faq-item summary::after {
   content: "+";
   flex-shrink: 0;
@@ -466,13 +742,24 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   font-size: 18px;
   font-weight: 400;
   color: var(--moss-dark);
-  transition: transform .15s ease;
+  transition: transform 0.15s ease;
 }
-.faq-item[open] summary::after { transform: rotate(45deg); }
-.faq-item p { margin: 0 2px 14px; color: var(--ink-soft); font-size: 13px; line-height: 1.55; }
+.faq-item[open] summary::after {
+  transform: rotate(45deg);
+}
+.faq-item p {
+  margin: 0 2px 14px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
 
 /* Saved cats page (issue #43) */
-.saved-list { display: flex; flex-direction: column; gap: 14px; }
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
 .saved-item {
   display: flex;
   gap: 14px;
@@ -494,19 +781,43 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   cursor: pointer;
   overflow: hidden;
 }
-.saved-item-photo-btn:hover { opacity: 0.85; }
+.saved-item-photo-btn:hover {
+  opacity: 0.85;
+}
 .saved-item-photo {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.saved-item-info { flex: 1 1 auto; min-width: 0; }
-.saved-item-name { font-family: var(--font-display); font-weight: 600; font-size: 1.05rem; margin: 0; }
-.saved-item-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-soft); margin: 2px 0 0; }
-.saved-item-links { margin: 4px 0 0; font-size: 0.8125rem; }
-.saved-item-unlisted { color: var(--stamp); }
-.saved-item-links a { color: var(--moss-dark); text-decoration: underline; text-underline-offset: 2px; }
+.saved-item-info {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.saved-item-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  margin: 0;
+}
+.saved-item-meta {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+  margin: 2px 0 0;
+}
+.saved-item-links {
+  margin: 4px 0 0;
+  font-size: 0.8125rem;
+}
+.saved-item-unlisted {
+  color: var(--stamp);
+}
+.saved-item-links a {
+  color: var(--moss-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .saved-item-remove {
   flex-shrink: 0;
   background: transparent;
@@ -516,7 +827,10 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   font-size: 0.8125rem;
   border-radius: 8px;
 }
-.saved-item-remove:hover { background: var(--stamp); color: var(--paper); }
+.saved-item-remove:hover {
+  background: var(--stamp);
+  color: var(--paper);
+}
 
 /* Lightbox (issue #43 follow-up) -- a small hand-built overlay rather than
    a library: the only behavior needed is "show the original-resolution
@@ -532,7 +846,12 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   padding: 32px;
   background: rgba(20, 18, 14, 0.85);
 }
-.lightbox-img { max-width: 90vw; max-height: 90vh; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
+.lightbox-img {
+  max-width: 90vw;
+  max-height: 90vh;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
 .lightbox-close {
   position: absolute;
   top: 18px;
@@ -549,8 +868,13 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   color: var(--paper);
   cursor: pointer;
 }
-.lightbox-close:hover { background: rgba(255, 255, 255, 0.3); }
-.lightbox-close svg { width: 20px; height: 20px; }
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+.lightbox-close svg {
+  width: 20px;
+  height: 20px;
+}
 
 .footer {
   margin-top: 32px;
@@ -558,23 +882,58 @@ input { display: block; width: 100%; padding: 10px; margin-top: 4px; border: 1px
   border-top: 1px solid var(--card-edge);
   text-align: center;
 }
-.footer .credit { font-size: 12px; color: var(--ink-soft); margin: 0 0 6px; }
-.footer .credit a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-.footer .links { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.02em; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; color: var(--ink-soft); margin: 0; }
-.footer .links a { color: var(--moss-dark); text-decoration: underline; text-underline-offset: 2px; }
-.footer .links .sep { color: var(--card-edge); }
+.footer .credit {
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin: 0 0 6px;
+}
+.footer .credit a {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footer .links {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--ink-soft);
+  margin: 0;
+}
+.footer .links a {
+  color: var(--moss-dark);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footer .links .sep {
+  color: var(--card-edge);
+}
 
-[hidden] { display: none !important; }
+[hidden] {
+  display: none !important;
+}
 
 /* transitions */
 button,
 .profile,
 a {
-  transition: background-color .12s ease, color .12s ease, box-shadow .12s ease;
+  transition:
+    background-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button, .profile, a, .faq-item summary::after { transition: none; }
+  button,
+  .profile,
+  a,
+  .faq-item summary::after {
+    transition: none;
+  }
 }
 
 /* focus rings */

@@ -5,8 +5,13 @@ import { server, buildPhotoThumbUrl } from "../server/index.js";
 
 describe("buildPhotoThumbUrl", () => {
   it("forces a small width on a valid RescueGroups CDN URL", () => {
-    const result = buildPhotoThumbUrl("https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg");
-    assert.strictEqual(result, "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg?width=100");
+    const result = buildPhotoThumbUrl(
+      "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg"
+    );
+    assert.strictEqual(
+      result,
+      "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg?width=100"
+    );
   });
 
   it("discards a caller-supplied width/query instead of trusting it", () => {
@@ -30,7 +35,10 @@ describe("buildPhotoThumbUrl", () => {
 
   it("rejects a lookalike host that merely contains the allowed hostname", () => {
     assert.strictEqual(buildPhotoThumbUrl("https://cdn.rescuegroups.org.evil.com/pic.jpg"), null);
-    assert.strictEqual(buildPhotoThumbUrl("https://notcdn.rescuegroups.org.example.com/pic.jpg"), null);
+    assert.strictEqual(
+      buildPhotoThumbUrl("https://notcdn.rescuegroups.org.example.com/pic.jpg"),
+      null
+    );
   });
 });
 
@@ -64,7 +72,8 @@ describe("GET /api/photo-thumb", () => {
     mock.method(global, "fetch", async () => ({
       ok: true,
       headers: new Map([["content-type", "image/jpeg"]]),
-      arrayBuffer: async () => fakeImage.buffer.slice(fakeImage.byteOffset, fakeImage.byteOffset + fakeImage.byteLength)
+      arrayBuffer: async () =>
+        fakeImage.buffer.slice(fakeImage.byteOffset, fakeImage.byteOffset + fakeImage.byteLength)
     }));
 
     const url = encodeURIComponent("https://cdn.rescuegroups.org/pic.jpg");
@@ -77,7 +86,9 @@ describe("GET /api/photo-thumb", () => {
   });
 
   it("returns 400 for a disallowed host without ever calling fetch", async () => {
-    const fetchSpy = mock.method(global, "fetch", async () => { throw new Error("should not be called"); });
+    const fetchSpy = mock.method(global, "fetch", async () => {
+      throw new Error("should not be called");
+    });
 
     const url = encodeURIComponent("https://evil.example.com/pic.jpg");
     const { res, body } = await get(`/api/photo-thumb?url=${url}`);
@@ -95,7 +106,11 @@ describe("GET /api/photo-thumb", () => {
     const { res } = await get(`/api/photo-thumb?url=${url}`);
 
     assert.strictEqual(res.statusCode, 502);
-    assert.strictEqual(errorSpy.mock.callCount(), 0, "an unsuccessful upstream response is handled, not thrown");
+    assert.strictEqual(
+      errorSpy.mock.callCount(),
+      0,
+      "an unsuccessful upstream response is handled, not thrown"
+    );
   });
 
   it("returns 502 when the upstream content isn't an image", async () => {
@@ -113,10 +128,13 @@ describe("GET /api/photo-thumb", () => {
 
   it("405s a non-GET request", async () => {
     const { res } = await new Promise((resolve, reject) => {
-      const req = http.request({ hostname: "127.0.0.1", port, path: "/api/photo-thumb?url=x", method: "POST" }, (resp) => {
-        resp.resume();
-        resp.on("end", () => resolve({ res: resp }));
-      });
+      const req = http.request(
+        { hostname: "127.0.0.1", port, path: "/api/photo-thumb?url=x", method: "POST" },
+        (resp) => {
+          resp.resume();
+          resp.on("end", () => resolve({ res: resp }));
+        }
+      );
       req.on("error", reject);
       req.end();
     });

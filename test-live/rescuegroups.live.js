@@ -85,7 +85,11 @@ describe("RescueGroups live pagination contract", () => {
     const overlap = [...page1Ids].filter((id) => page2Ids.has(id));
 
     console.log("[live] overlap between page 1 and page 2:", overlap);
-    assert.equal(overlap.length, 0, "page 2 repeated page 1's ids — pagination may have regressed, or this location no longer has enough cats to span two pages");
+    assert.equal(
+      overlap.length,
+      0,
+      "page 2 repeated page 1's ids — pagination may have regressed, or this location no longer has enough cats to span two pages"
+    );
   });
 
   it("a page far beyond available results returns 200 with an empty array, not an error", async () => {
@@ -94,8 +98,15 @@ describe("RescueGroups live pagination contract", () => {
     console.log("[live] far-out-of-range page status:", farPage.status);
     console.log("[live] far-out-of-range page meta:", farPage.payload?.meta);
 
-    assert.ok(farPage.ok, `expected a 200, got ${farPage.status}: ${JSON.stringify(farPage.payload)}`);
-    assert.deepEqual(idsOf(farPage.payload), [], "expected an empty results array for an out-of-range page");
+    assert.ok(
+      farPage.ok,
+      `expected a 200, got ${farPage.status}: ${JSON.stringify(farPage.payload)}`
+    );
+    assert.deepEqual(
+      idsOf(farPage.payload),
+      [],
+      "expected an empty results array for an out-of-range page"
+    );
     assert.equal(farPage.payload?.meta?.countReturned, 0);
   });
 
@@ -140,7 +151,16 @@ describe("RescueGroups live by-id availability contract", () => {
 
     const availableIds = await findAvailableIds([...realIds, ...fakeIds], { apiKey: API_KEY });
 
-    console.log("[live] asked about", realIds.length + fakeIds.length, "ids, got back", availableIds.length);
-    assert.deepEqual([...availableIds].sort(), [...realIds].sort(), "every real id should come back, and neither fake one");
+    console.log(
+      "[live] asked about",
+      realIds.length + fakeIds.length,
+      "ids, got back",
+      availableIds.length
+    );
+    assert.deepEqual(
+      [...availableIds].sort(),
+      [...realIds].sort(),
+      "every real id should come back, and neither fake one"
+    );
   });
 });

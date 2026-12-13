@@ -38,7 +38,15 @@ describe("release script", () => {
 
   beforeEach(() => {
     tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tabby-release-test-"));
-    for (const name of ["manifest.json", "package.json", "extension", "server", "test", "package-lock.json", "favicon.ico"]) {
+    for (const name of [
+      "manifest.json",
+      "package.json",
+      "extension",
+      "server",
+      "test",
+      "package-lock.json",
+      "favicon.ico"
+    ]) {
       const src = path.join(REPO_ROOT, name);
       if (fs.existsSync(src)) {
         fs.cpSync(src, path.join(tmpDir, name), { recursive: true });
@@ -57,7 +65,10 @@ describe("release script", () => {
   });
 
   it("rejects a malformed version argument", () => {
-    assert.throws(() => run(["node", "release.js", "not-a-version", "https://example.com"], tmpDir), ReleaseError);
+    assert.throws(
+      () => run(["node", "release.js", "not-a-version", "https://example.com"], tmpDir),
+      ReleaseError
+    );
   });
 
   it("rejects a missing backendUrl argument", () => {
@@ -65,7 +76,10 @@ describe("release script", () => {
   });
 
   it("rejects a backendUrl that isn't https", () => {
-    assert.throws(() => run(["node", "release.js", "9.9.9", "http://not-secure.example.com"], tmpDir), ReleaseError);
+    assert.throws(
+      () => run(["node", "release.js", "9.9.9", "http://not-secure.example.com"], tmpDir),
+      ReleaseError
+    );
   });
 
   it("bakes the given backendUrl into the zipped extension/config.js without touching the source tree", () => {
@@ -75,7 +89,10 @@ describe("release script", () => {
     const entries = readZipEntries(fs.readFileSync(zipPath));
     const zippedConfig = entries.find((entry) => entry.name === "extension/config.js");
     assert.ok(zippedConfig, "zip should contain extension/config.js");
-    assert.match(zippedConfig.data.toString("utf8"), /BACKEND_URL = "https:\/\/tabby-api\.example\.com"/);
+    assert.match(
+      zippedConfig.data.toString("utf8"),
+      /BACKEND_URL = "https:\/\/tabby-api\.example\.com"/
+    );
 
     // ...but the source tree's own config.js — what local dev and the test
     // suite actually read — must still say localhost, untouched.
@@ -96,7 +113,10 @@ describe("release script", () => {
 
     const entries = listZipEntries(fs.readFileSync(zipPath));
     assert.ok(entries.includes("manifest.json"));
-    assert.ok(entries.includes("favicon.ico"), "favicon.ico must ship at the package root -- that's where a browser's implicit /favicon.ico probe looks (issue #33)");
+    assert.ok(
+      entries.includes("favicon.ico"),
+      "favicon.ico must ship at the package root -- that's where a browser's implicit /favicon.ico probe looks (issue #33)"
+    );
     assert.ok(entries.some((name) => name.startsWith("extension/")));
 
     for (const name of entries) {

@@ -78,7 +78,9 @@ function openLightbox(imageUrl, altText) {
   function onKeydown(event) {
     if (event.key === "Escape") close();
   }
-  overlay.addEventListener("click", (event) => { if (event.target === overlay) close(); });
+  overlay.addEventListener("click", (event) => {
+    if (event.target === overlay) close();
+  });
   closeBtn.addEventListener("click", close);
   document.addEventListener("keydown", onKeydown);
 
@@ -102,7 +104,9 @@ function buildSavedItem(saved) {
   img.alt = saved.name;
   img.referrerPolicy = "no-referrer";
   photoBtn.appendChild(img);
-  photoBtn.addEventListener("click", () => openLightbox(saved.originalImageUrl || saved.imageUrl, saved.name));
+  photoBtn.addEventListener("click", () =>
+    openLightbox(saved.originalImageUrl || saved.imageUrl, saved.name)
+  );
   item.appendChild(photoBtn);
 
   const info = document.createElement("div");
@@ -195,16 +199,26 @@ async function render() {
 async function checkSavedAvailability() {
   if (navigator.onLine === false) return;
   const now = Date.now();
-  const due = (await getSavedCats()).filter((saved) => !(now - (saved.checkedAt ?? Date.parse(saved.savedAt)) < AVAILABILITY_MAX_AGE_MS));
+  const due = (await getSavedCats()).filter(
+    (saved) => !(now - (saved.checkedAt ?? Date.parse(saved.savedAt)) < AVAILABILITY_MAX_AGE_MS)
+  );
   if (!due.length) return;
   try {
     const checkedIds = new Set(due.map((saved) => saved.id));
-    const availableIds = await fetchAvailableIds([...checkedIds], AbortSignal.timeout(CHECK_TIMEOUT_MS));
+    const availableIds = await fetchAvailableIds(
+      [...checkedIds],
+      AbortSignal.timeout(CHECK_TIMEOUT_MS)
+    );
     // Re-read: a cat may have been removed or saved while the check ran.
     const latest = await getSavedCats();
-    const next = latest.map((saved) => checkedIds.has(saved.id) ? { ...saved, checkedAt: now, unlisted: !availableIds.has(saved.id) } : saved);
+    const next = latest.map((saved) =>
+      checkedIds.has(saved.id)
+        ? { ...saved, checkedAt: now, unlisted: !availableIds.has(saved.id) }
+        : saved
+    );
     await chrome.storage.local.set({ savedCats: next });
-    if (next.some((saved, i) => Boolean(saved.unlisted) !== Boolean(latest[i].unlisted))) await render();
+    if (next.some((saved, i) => Boolean(saved.unlisted) !== Boolean(latest[i].unlisted)))
+      await render();
   } catch (error) {
     console.error("[tabby]", error);
   }

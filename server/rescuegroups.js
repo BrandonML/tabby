@@ -17,8 +17,12 @@ function normalizeUrl(value) {
   if (!trimmed) return null;
   if (/^https?:\/\/?$/i.test(trimmed)) return null;
   if (/^https?:\/\//i.test(trimmed)) {
-    const fixed = trimmed.replace(/^https?:\/+(?!\/)/i, (match) => match.includes("//") ? match : `${match}/`);
-    return fixed.startsWith("http:/") && !fixed.startsWith("http://") ? fixed.replace(/^http:\//i, "http://") : fixed;
+    const fixed = trimmed.replace(/^https?:\/+(?!\/)/i, (match) =>
+      match.includes("//") ? match : `${match}/`
+    );
+    return fixed.startsWith("http:/") && !fixed.startsWith("http://")
+      ? fixed.replace(/^http:\//i, "http://")
+      : fixed;
   }
   if (trimmed.startsWith("//")) return `https:${trimmed}`;
   if (/^http:\//i.test(trimmed)) return trimmed.replace(/^http:\//i, "http://");
@@ -34,7 +38,9 @@ function timestampValue(value) {
 }
 
 function newestTimestamp(candidateA, candidateB) {
-  const times = [timestampValue(candidateA), timestampValue(candidateB)].filter((value) => value !== null);
+  const times = [timestampValue(candidateA), timestampValue(candidateB)].filter(
+    (value) => value !== null
+  );
   if (!times.length) return null;
   return new Date(Math.max(...times)).toISOString();
 }
@@ -61,17 +67,39 @@ function normalizeAdoptionFee(value) {
 }
 
 const ANIMAL_FIELDS = [
-  "name", "ageString", "sex", "distance", "url", "pictureCount",
-  "pictureThumbnailUrl", "breedString", "descriptionText", "isSpecialNeeds",
-  "isAdoptionPending", "updatedDate", "updatedAt", "adoptionFeeString",
-  "availableDate", "adoptedDate", "birthDate", "ageGroup"
+  "name",
+  "ageString",
+  "sex",
+  "distance",
+  "url",
+  "pictureCount",
+  "pictureThumbnailUrl",
+  "breedString",
+  "descriptionText",
+  "isSpecialNeeds",
+  "isAdoptionPending",
+  "updatedDate",
+  "updatedAt",
+  "adoptionFeeString",
+  "availableDate",
+  "adoptedDate",
+  "birthDate",
+  "ageGroup"
 ].join(",");
 
 export function validateLocation(input) {
   if (!input || typeof input !== "object") throw new Error("A location is required.");
-  if (/^\d{5}$/.test(String(input.postalcode || ""))) return { postalcode: String(input.postalcode) };
+  if (/^\d{5}$/.test(String(input.postalcode || "")))
+    return { postalcode: String(input.postalcode) };
   const { lat, lon } = input;
-  if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+  if (
+    Number.isFinite(lat) &&
+    Number.isFinite(lon) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lon >= -180 &&
+    lon <= 180
+  ) {
     return { lat, lon };
   }
   throw new Error("Provide a five-digit postal code or valid latitude and longitude.");
@@ -105,7 +133,8 @@ export function buildSearchRequest(location, miles, page = 1) {
 // that doesn't come back is no longer an available listing.
 export function validateAnimalIds(input) {
   const message = `Provide 1 to ${MAX_LIMIT} numeric animal ids.`;
-  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_LIMIT) throw new Error(message);
+  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_LIMIT)
+    throw new Error(message);
   const ids = input.map((id) => (typeof id === "number" ? String(id) : id));
   if (!ids.every((id) => typeof id === "string" && /^\d{1,12}$/.test(id))) throw new Error(message);
   return [...new Set(ids)];
@@ -113,10 +142,16 @@ export function validateAnimalIds(input) {
 
 export function buildAvailabilityRequest(ids) {
   const safeIds = validateAnimalIds(ids);
-  const query = new URLSearchParams({ limit: String(MAX_LIMIT), page: "1", "fields[animals]": "name" });
+  const query = new URLSearchParams({
+    limit: String(MAX_LIMIT),
+    page: "1",
+    "fields[animals]": "name"
+  });
   return {
     url: `${BASE_URL}/public/animals/search/available/cats/haspic/?${query}`,
-    body: { data: { filters: [{ fieldName: "animals.id", operation: "equal", criteria: safeIds }] } }
+    body: {
+      data: { filters: [{ fieldName: "animals.id", operation: "equal", criteria: safeIds }] }
+    }
   };
 }
 
@@ -187,41 +222,46 @@ function computeIsSenior(attrs) {
 
 export function normalizeCards(payload) {
   const index = includedIndex(payload.included);
-  return (payload.data || []).map((animal) => {
-    const relationships = animal.relationships || {};
-    const pictures = relationshipResources(relationships.pictures, "pictures", index)
-      .sort((a, b) => (a.attributes?.order ?? Number.MAX_SAFE_INTEGER) - (b.attributes?.order ?? Number.MAX_SAFE_INTEGER));
-    const best = getBestPicture(pictures);
-    if (!best) return null;
-    const { picture, imageUrl } = best;
-    const org = relationshipResources(relationships.orgs, "orgs", index)[0];
-    const attrs = animal.attributes || {};
-    const updatedAt = newestTimestamp(attrs.updatedDate, attrs.updatedAt);
-    if (!isRecentEnough(updatedAt)) return null;
-    const profileUrl = normalizeUrl(attrs.url || org?.attributes?.url || null);
-    const rescueUrl = normalizeUrl(org?.attributes?.url || null);
-    return {
-      id: String(animal.id),
-      name: attrs.name || "Unnamed cat",
-      age: attrs.ageString || null,
-      sex: attrs.sex || null,
-      breed: attrs.breedString || null,
-      distanceMiles: Number.isFinite(attrs.distance) ? attrs.distance : null,
-      imageUrl,
-      originalImageUrl: normalizeUrl(picture.original?.url),
-      profileUrl,
-      profileUrlKind: attrs.url ? "animal" : org?.attributes?.url ? "organization" : null,
-      rescueName: org?.attributes?.name || "Rescue organization",
-      rescueUrl,
-      isAdoptionPending: Boolean(attrs.isAdoptionPending),
-      isSpecialNeeds: Boolean(attrs.isSpecialNeeds),
-      isNew: computeIsNew(attrs, updatedAt),
-      isSenior: computeIsSenior(attrs),
-      adoptionFee: normalizeAdoptionFee(attrs.adoptionFeeString),
-      description: attrs.descriptionText || null,
-      updatedAt
-    };
-  }).filter(Boolean);
+  return (payload.data || [])
+    .map((animal) => {
+      const relationships = animal.relationships || {};
+      const pictures = relationshipResources(relationships.pictures, "pictures", index).sort(
+        (a, b) =>
+          (a.attributes?.order ?? Number.MAX_SAFE_INTEGER) -
+          (b.attributes?.order ?? Number.MAX_SAFE_INTEGER)
+      );
+      const best = getBestPicture(pictures);
+      if (!best) return null;
+      const { picture, imageUrl } = best;
+      const org = relationshipResources(relationships.orgs, "orgs", index)[0];
+      const attrs = animal.attributes || {};
+      const updatedAt = newestTimestamp(attrs.updatedDate, attrs.updatedAt);
+      if (!isRecentEnough(updatedAt)) return null;
+      const profileUrl = normalizeUrl(attrs.url || org?.attributes?.url || null);
+      const rescueUrl = normalizeUrl(org?.attributes?.url || null);
+      return {
+        id: String(animal.id),
+        name: attrs.name || "Unnamed cat",
+        age: attrs.ageString || null,
+        sex: attrs.sex || null,
+        breed: attrs.breedString || null,
+        distanceMiles: Number.isFinite(attrs.distance) ? attrs.distance : null,
+        imageUrl,
+        originalImageUrl: normalizeUrl(picture.original?.url),
+        profileUrl,
+        profileUrlKind: attrs.url ? "animal" : org?.attributes?.url ? "organization" : null,
+        rescueName: org?.attributes?.name || "Rescue organization",
+        rescueUrl,
+        isAdoptionPending: Boolean(attrs.isAdoptionPending),
+        isSpecialNeeds: Boolean(attrs.isSpecialNeeds),
+        isNew: computeIsNew(attrs, updatedAt),
+        isSenior: computeIsSenior(attrs),
+        adoptionFee: normalizeAdoptionFee(attrs.adoptionFeeString),
+        description: attrs.descriptionText || null,
+        updatedAt
+      };
+    })
+    .filter(Boolean);
 }
 
 async function requestPayload({ url, body }, { apiKey, fetchImpl }) {
@@ -233,7 +273,8 @@ async function requestPayload({ url, body }, { apiKey, fetchImpl }) {
   });
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
-    const details = payload?.errors?.map((item) => item.detail || item.title).join("; ") || response.statusText;
+    const details =
+      payload?.errors?.map((item) => item.detail || item.title).join("; ") || response.statusText;
     throw new Error(`RescueGroups HTTP ${response.status}: ${details}`);
   }
   // A 2xx status doesn't guarantee a parseable JSON:API body — an empty or
@@ -248,7 +289,10 @@ async function requestPayload({ url, body }, { apiKey, fetchImpl }) {
 
 export async function searchRadius(location, miles, { apiKey, fetchImpl = fetch, page = 1 } = {}) {
   if (!apiKey) throw new Error("RG_API_KEY is not configured.");
-  const payload = await requestPayload(buildSearchRequest(location, miles, page), { apiKey, fetchImpl });
+  const payload = await requestPayload(buildSearchRequest(location, miles, page), {
+    apiKey,
+    fetchImpl
+  });
   return normalizeCards(payload);
 }
 
@@ -261,7 +305,10 @@ export async function findAvailableIds(ids, { apiKey, fetchImpl = fetch } = {}) 
   return (payload.data || []).map((animal) => String(animal.id)).filter((id) => requested.has(id));
 }
 
-export async function findNearbyCats(location, { apiKey, target = 40, fetchImpl = fetch, page = 1 } = {}) {
+export async function findNearbyCats(
+  location,
+  { apiKey, target = 40, fetchImpl = fetch, page = 1 } = {}
+) {
   // Every step re-requests the same `page`, and RescueGroups sorts
   // nearest-first, so a wider radius's results substantially overlap the
   // narrower step's — they are not a disjoint additional batch. Dedup by id

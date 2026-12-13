@@ -67,8 +67,10 @@ const OFFLINE_MESSAGE = "You're offline. Reconnect and refresh to keep browsing 
 // Issue #79: how many replacement cards a run of broken photos may skip
 // through before giving up and showing the "no longer available" notice.
 const MAX_PHOTO_FALLBACKS = 3;
-const TABBY_CWS_URL = "https://chromewebstore.google.com/detail/tabby-new-tab-for-adoptab/elfpnkoboidkgahmoggodpnmekfodcig";
-const TABBY_EDGE_URL = "https://microsoftedge.microsoft.com/addons/detail/fieeoalehgckgnkohkdblljmgaemaiho";
+const TABBY_CWS_URL =
+  "https://chromewebstore.google.com/detail/tabby-new-tab-for-adoptab/elfpnkoboidkgahmoggodpnmekfodcig";
+const TABBY_EDGE_URL =
+  "https://microsoftedge.microsoft.com/addons/detail/fieeoalehgckgnkohkdblljmgaemaiho";
 const TABBY_TAGLINE = "Meet an adoptable cat every time you open a new tab.";
 
 // Chromium-based Edge identifies itself with "Edg/" in its user agent (not
@@ -91,15 +93,15 @@ const NO_RESULTS_LINKS = [
 // Not individually spot-checked against the live API — a location with no
 // results degrades gracefully via the existing "no cats found" notice.
 const EXPLORE_LOCATIONS = [
-  { lat: 40.7128, lon: -74.0060, label: "New York, NY" },
+  { lat: 40.7128, lon: -74.006, label: "New York, NY" },
   { lat: 34.0522, lon: -118.2437, label: "Los Angeles, CA" },
   { lat: 41.8781, lon: -87.6298, label: "Chicago, IL" },
   { lat: 29.7604, lon: -95.3698, label: "Houston, TX" },
-  { lat: 33.4484, lon: -112.0740, label: "Phoenix, AZ" },
+  { lat: 33.4484, lon: -112.074, label: "Phoenix, AZ" },
   { lat: 39.9526, lon: -75.1652, label: "Philadelphia, PA" },
   { lat: 29.4241, lon: -98.4936, label: "San Antonio, TX" },
   { lat: 32.7157, lon: -117.1611, label: "San Diego, CA" },
-  { lat: 32.7767, lon: -96.7970, label: "Dallas, TX" },
+  { lat: 32.7767, lon: -96.797, label: "Dallas, TX" },
   { lat: 37.3382, lon: -121.8863, label: "San Jose, CA" },
   { lat: 30.2672, lon: -97.7431, label: "Austin, TX" },
   { lat: 30.3322, lon: -81.6557, label: "Jacksonville, FL" },
@@ -111,15 +113,19 @@ const EXPLORE_LOCATIONS = [
   { lat: 39.2904, lon: -76.6122, label: "Baltimore, MD" },
   { lat: 38.9072, lon: -77.0369, label: "Washington, DC" },
   { lat: 25.7617, lon: -80.1918, label: "Miami, FL" },
-  { lat: 44.9778, lon: -93.2650, label: "Minneapolis, MN" },
+  { lat: 44.9778, lon: -93.265, label: "Minneapolis, MN" },
   { lat: 39.0997, lon: -94.5786, label: "Kansas City, MO" },
   { lat: 36.1627, lon: -86.7816, label: "Nashville, TN" },
   { lat: 45.5152, lon: -122.6784, label: "Portland, OR" },
   { lat: 39.7392, lon: -104.9903, label: "Denver, CO" }
 ];
 
-function storageGet(keys) { return chrome.storage.local.get(keys); }
-function storageSet(value) { return chrome.storage.local.set(value); }
+function storageGet(keys) {
+  return chrome.storage.local.get(keys);
+}
+function storageSet(value) {
+  return chrome.storage.local.set(value);
+}
 
 // Issue #43: saved cats persist via chrome.storage.local (not .sync) --
 // WEBSTORE.md's permissions justification explicitly tells reviewers Tabby
@@ -160,7 +166,10 @@ function snapshotForSave(card) {
 async function toggleSaveCard(card) {
   const savedCats = await getSavedCats();
   const existingIndex = savedCats.findIndex((saved) => saved.id === card.id);
-  const nextSaved = existingIndex < 0 ? [...savedCats, snapshotForSave(card)] : savedCats.filter((_, i) => i !== existingIndex);
+  const nextSaved =
+    existingIndex < 0
+      ? [...savedCats, snapshotForSave(card)]
+      : savedCats.filter((_, i) => i !== existingIndex);
   try {
     await storageSet({ savedCats: nextSaved });
   } catch (error) {
@@ -171,7 +180,9 @@ async function toggleSaveCard(card) {
   return existingIndex < 0;
 }
 
-function randomCard(cards) { return cards[Math.floor(Math.random() * cards.length)]; }
+function randomCard(cards) {
+  return cards[Math.floor(Math.random() * cards.length)];
+}
 function setCardVisible(visible) {
   const card = $("card");
   if (!card) return;
@@ -193,7 +204,8 @@ function buildNoticeLinkButton(link) {
   button.addEventListener("click", (event) => {
     event.preventDefault();
     if (link.action === "open-settings") openSettings();
-    else if (link.action === "report-issue") window.open("https://github.com/BrandonML/tabby/issues", "_blank", "noopener,noreferrer");
+    else if (link.action === "report-issue")
+      window.open("https://github.com/BrandonML/tabby/issues", "_blank", "noopener,noreferrer");
     else if (link.action === "start-explore") startExplore();
   });
   return button;
@@ -238,12 +250,14 @@ function showNotice(message, { links = [], type = "info" } = {}) {
     let lastIndex = 0;
     let match;
     while ((match = tokenPattern.exec(message))) {
-      if (match.index > lastIndex) body.appendChild(document.createTextNode(message.slice(lastIndex, match.index)));
+      if (match.index > lastIndex)
+        body.appendChild(document.createTextNode(message.slice(lastIndex, match.index)));
       const link = links.find((l) => l.token === match[1]);
       body.appendChild(link ? buildNoticeLinkButton(link) : document.createTextNode(match[0]));
       lastIndex = tokenPattern.lastIndex;
     }
-    if (lastIndex < message.length) body.appendChild(document.createTextNode(message.slice(lastIndex)));
+    if (lastIndex < message.length)
+      body.appendChild(document.createTextNode(message.slice(lastIndex)));
   } else if (links.length > 0) {
     body.appendChild(document.createTextNode(`${message} `));
     links.forEach((link, i) => {
@@ -260,10 +274,17 @@ function readingFormat(value) {
   if (!value) return "";
   const updatedAt = new Date(value);
   if (Number.isNaN(updatedAt.getTime())) return "";
-  const ageInDays = Math.max(0, Math.floor((Date.now() - updatedAt.getTime()) / (1000 * 60 * 60 * 24)));
+  const ageInDays = Math.max(
+    0,
+    Math.floor((Date.now() - updatedAt.getTime()) / (1000 * 60 * 60 * 24))
+  );
   if (ageInDays < 1) return "Today";
   if (ageInDays < 30) return `${ageInDays} day${ageInDays === 1 ? "" : "s"} ago`;
-  return new Intl.DateTimeFormat("en-US", { month: "2-digit", day: "2-digit", year: "numeric" }).format(updatedAt);
+  return new Intl.DateTimeFormat("en-US", {
+    month: "2-digit",
+    day: "2-digit",
+    year: "numeric"
+  }).format(updatedAt);
 }
 
 // Content-aware crop for portrait photos (GitHub issue #24): the fixed
@@ -283,9 +304,12 @@ function readingFormat(value) {
 async function applyContentAwareCrop(img, imageUrl) {
   try {
     const backendUrl = BACKEND_URL.replace(/\/$/, "");
-    const response = await fetch(`${backendUrl}/api/photo-thumb?url=${encodeURIComponent(imageUrl)}`, {
-      signal: AbortSignal.timeout(PORTRAIT_ANALYSIS_TIMEOUT_MS)
-    });
+    const response = await fetch(
+      `${backendUrl}/api/photo-thumb?url=${encodeURIComponent(imageUrl)}`,
+      {
+        signal: AbortSignal.timeout(PORTRAIT_ANALYSIS_TIMEOUT_MS)
+      }
+    );
     if (!response.ok) return;
 
     const bitmap = await createImageBitmap(await response.blob());
@@ -313,7 +337,8 @@ async function applyContentAwareCrop(img, imageUrl) {
       let energy = 0;
       for (let x = 1; x < width - 1; x++) {
         const idx = y * width + x;
-        energy += Math.abs(gray[idx + 1] - gray[idx - 1]) + Math.abs(gray[idx + width] - gray[idx - width]);
+        energy +=
+          Math.abs(gray[idx + 1] - gray[idx - 1]) + Math.abs(gray[idx + width] - gray[idx - width]);
       }
       rowEnergy[y] = energy;
     }
@@ -344,7 +369,8 @@ async function applyContentAwareCrop(img, imageUrl) {
     for (let y = 0; y < height; y++) totalEnergy += rowEnergy[y];
     const meanRowEnergy = totalEnergy / height;
     const bandMeanEnergy = bestSum / bandHeight;
-    if (meanRowEnergy <= 0 || bandMeanEnergy / meanRowEnergy < PORTRAIT_ANALYSIS_MIN_CONFIDENCE) return;
+    if (meanRowEnergy <= 0 || bandMeanEnergy / meanRowEnergy < PORTRAIT_ANALYSIS_MIN_CONFIDENCE)
+      return;
 
     const centerPercent = Math.min(100, Math.max(0, ((bestStart + bandHeight / 2) / height) * 100));
     img.style.objectPosition = `50% ${centerPercent.toFixed(1)}%`;
@@ -362,7 +388,8 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 // -- built via the DOM rather than innerHTML to match this file's "no
 // innerHTML" convention (see renderCard's "Clear securely" comment), even
 // though this particular markup is static, not user data.
-const HEART_PATH_D = "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
+const HEART_PATH_D =
+  "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z";
 
 function buildHeartIcon() {
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -403,7 +430,9 @@ function buildSaveButton(card) {
   button.className = "save-btn";
   button.appendChild(buildHeartIcon());
   setSaveButtonState(button, card, false);
-  getSavedCats().then((savedCats) => setSaveButtonState(button, card, isCardSaved(card.id, savedCats)));
+  getSavedCats().then((savedCats) =>
+    setSaveButtonState(button, card, isCardSaved(card.id, savedCats))
+  );
   button.addEventListener("click", async () => {
     button.disabled = true;
     const saved = await toggleSaveCard(card);
@@ -463,7 +492,15 @@ async function showNextCardAfterPhotoError(img, { exploreLabel, locationLabel, f
   return true;
 }
 
-function renderCard(card, { stale = false, exploreLabel = null, locationLabel = null, fallbacksLeft = MAX_PHOTO_FALLBACKS } = {}) {
+function renderCard(
+  card,
+  {
+    stale = false,
+    exploreLabel = null,
+    locationLabel = null,
+    fallbacksLeft = MAX_PHOTO_FALLBACKS
+  } = {}
+) {
   closeShareMenu(); // a card rebuild (e.g. "Show another cat") orphans any open menu -- close it first
   const meta = [card.breed, card.age, card.sex].filter(Boolean).join(" · ");
   // While exploring, distanceMiles is measured from the explored city, not
@@ -471,11 +508,22 @@ function renderCard(card, { stale = false, exploreLabel = null, locationLabel = 
   // In normal mode, locationLabel names what the distance is measured from
   // instead (a saved ZIP, or "from you" when only browser geolocation is on
   // file) — it arrives pre-phrased so callers can pick either wording.
-  const distanceSuffix = exploreLabel ? ` from ${exploreLabel}` : locationLabel ? ` ${locationLabel}` : "";
-  const distance = card.distanceMiles != null ? `${card.distanceMiles.toFixed(1)} mi away${distanceSuffix}` : null;
+  const distanceSuffix = exploreLabel
+    ? ` from ${exploreLabel}`
+    : locationLabel
+      ? ` ${locationLabel}`
+      : "";
+  const distance =
+    card.distanceMiles != null ? `${card.distanceMiles.toFixed(1)} mi away${distanceSuffix}` : null;
   const updatedAt = readingFormat(card.updatedAt);
-  const chips = [card.isAdoptionPending && { label: "Adoption pending", className: "pending" }, card.isSpecialNeeds && { label: "Special needs", className: "special-needs" }].filter(Boolean);
-  const badges = [card.isNew && { label: "New", className: "new" }, card.isSenior && { label: "Senior", className: "senior" }].filter(Boolean);
+  const chips = [
+    card.isAdoptionPending && { label: "Adoption pending", className: "pending" },
+    card.isSpecialNeeds && { label: "Special needs", className: "special-needs" }
+  ].filter(Boolean);
+  const badges = [
+    card.isNew && { label: "New", className: "new" },
+    card.isSenior && { label: "Senior", className: "senior" }
+  ].filter(Boolean);
   const rescueUrl = card.rescueUrl || card.profileUrl;
   const profileUrl = card.profileUrl;
   // Issue #51: ~85% of orgs don't configure a per-animal profile URL, so
@@ -510,7 +558,14 @@ function renderCard(card, { stale = false, exploreLabel = null, locationLabel = 
     }
     if (fallbacksLeft > 0) {
       try {
-        if (await showNextCardAfterPhotoError(img, { exploreLabel, locationLabel, fallbacksLeft: fallbacksLeft - 1 })) return;
+        if (
+          await showNextCardAfterPhotoError(img, {
+            exploreLabel,
+            locationLabel,
+            fallbacksLeft: fallbacksLeft - 1
+          })
+        )
+          return;
       } catch (error) {
         console.error("[tabby]", error);
       }
@@ -648,7 +703,9 @@ function renderCard(card, { stale = false, exploreLabel = null, locationLabel = 
 
 function buildShareIntro(card) {
   const meta = [card.breed, card.age, card.sex].filter(Boolean).join(", ");
-  return meta ? `${card.name} (${meta}) is looking for a home at ${card.rescueName}.` : `${card.name} is looking for a home at ${card.rescueName}.`;
+  return meta
+    ? `${card.name} (${meta}) is looking for a home at ${card.rescueName}.`
+    : `${card.name} is looking for a home at ${card.rescueName}.`;
 }
 
 function buildShareText(card) {
@@ -719,24 +776,69 @@ function sharePhotoUrl(card) {
 // #35), not left to how a native share target happens to join separate
 // text/url fields back together.
 const SHARE_CHANNELS = [
-  { label: "WhatsApp", activate: (card, shareUrl) => openShareTarget(`https://wa.me/?text=${encodeURIComponent(buildShareMessage(card, shareUrl))}`) },
-  { label: "Email", activate: (card, shareUrl) => openMailto(`mailto:?subject=${encodeURIComponent(`Meet ${card.name}`)}&body=${encodeURIComponent(buildShareMessage(card, shareUrl))}`) },
-  { label: "X / Twitter", activate: (card, shareUrl) => openShareTarget(`https://twitter.com/intent/tweet?text=${encodeURIComponent(buildShareIntro(card))}&url=${encodeURIComponent(shareUrl)}`) },
-  { label: "Facebook", activate: (_card, shareUrl) => openShareTarget(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`) },
-  { label: "Reddit", activate: (card, shareUrl) => openShareTarget(`https://www.reddit.com/submit?title=${encodeURIComponent(`Meet ${card.name}`)}&text=${encodeURIComponent(buildShareMessage(card, shareUrl))}`) },
+  {
+    label: "WhatsApp",
+    activate: (card, shareUrl) =>
+      openShareTarget(
+        `https://wa.me/?text=${encodeURIComponent(buildShareMessage(card, shareUrl))}`
+      )
+  },
+  {
+    label: "Email",
+    activate: (card, shareUrl) =>
+      openMailto(
+        `mailto:?subject=${encodeURIComponent(`Meet ${card.name}`)}&body=${encodeURIComponent(buildShareMessage(card, shareUrl))}`
+      )
+  },
+  {
+    label: "X / Twitter",
+    activate: (card, shareUrl) =>
+      openShareTarget(
+        `https://twitter.com/intent/tweet?text=${encodeURIComponent(buildShareIntro(card))}&url=${encodeURIComponent(shareUrl)}`
+      )
+  },
+  {
+    label: "Facebook",
+    activate: (_card, shareUrl) =>
+      openShareTarget(
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`
+      )
+  },
+  {
+    label: "Reddit",
+    activate: (card, shareUrl) =>
+      openShareTarget(
+        `https://www.reddit.com/submit?title=${encodeURIComponent(`Meet ${card.name}`)}&text=${encodeURIComponent(buildShareMessage(card, shareUrl))}`
+      )
+  },
   {
     label: "Pinterest",
     activate: (card, shareUrl) => {
       const photoUrl = sharePhotoUrl(card);
-      const mediaParam = photoUrl.startsWith("https://") ? `&media=${encodeURIComponent(photoUrl)}` : "";
-      openShareTarget(`https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}${mediaParam}&description=${encodeURIComponent(buildShareIntro(card))}`);
+      const mediaParam = photoUrl.startsWith("https://")
+        ? `&media=${encodeURIComponent(photoUrl)}`
+        : "";
+      openShareTarget(
+        `https://www.pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}${mediaParam}&description=${encodeURIComponent(buildShareIntro(card))}`
+      );
     }
   },
-  { label: "Nextdoor", activate: (card, shareUrl) => openShareTarget(`https://nextdoor.com/sharekit/?source=tabby&body=${encodeURIComponent(buildShareMessage(card, shareUrl))}`) },
+  {
+    label: "Nextdoor",
+    activate: (card, shareUrl) =>
+      openShareTarget(
+        `https://nextdoor.com/sharekit/?source=tabby&body=${encodeURIComponent(buildShareMessage(card, shareUrl))}`
+      )
+  },
   { label: "Copy link", activate: (card, shareUrl) => copyShareLink(card, shareUrl) }
 ];
 
-const IMAGE_CONTENT_TYPE_EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+const IMAGE_CONTENT_TYPE_EXTENSIONS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif"
+};
 
 // RescueGroups' CDN has no CORS headers (see applyContentAwareCrop's comment
 // above), so a client-side fetch of the photo itself would be opaque/blocked
@@ -746,7 +848,10 @@ const IMAGE_CONTENT_TYPE_EXTENSIONS = { "image/jpeg": "jpg", "image/png": "png",
 // obtainable here at all.
 async function fetchSharePhoto(imageUrl) {
   const backendUrl = BACKEND_URL.replace(/\/$/, "");
-  const response = await fetch(`${backendUrl}/api/photo-share?url=${encodeURIComponent(imageUrl)}`, { signal: AbortSignal.timeout(PHOTO_SHARE_TIMEOUT_MS) });
+  const response = await fetch(
+    `${backendUrl}/api/photo-share?url=${encodeURIComponent(imageUrl)}`,
+    { signal: AbortSignal.timeout(PHOTO_SHARE_TIMEOUT_MS) }
+  );
   if (!response.ok) throw new Error("Could not fetch photo for sharing.");
   const blob = await response.blob();
   const extension = IMAGE_CONTENT_TYPE_EXTENSIONS[blob.type] || "jpg";
@@ -885,7 +990,9 @@ async function resolveLocation(settings, promptForLocation) {
       const nextSettings = { ...settings, location: browserLocation };
       await storageSet({ settings: nextSettings });
       return browserLocation;
-    } catch { /* ZIP fallback below */ }
+    } catch {
+      /* ZIP fallback below */
+    }
   }
   return /^\d{5}$/.test(settings.postalcode || "") ? { postalcode: settings.postalcode } : null;
 }
@@ -896,8 +1003,14 @@ function sameLocation(a, b) {
 
 async function fetchCatsPage(location, page) {
   const backendUrl = BACKEND_URL.replace(/\/$/, "");
-  const response = await fetch(`${backendUrl}/api/nearby-cats`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ location, page }), signal: AbortSignal.timeout(10_000) });
-  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not refresh cats.");
+  const response = await fetch(`${backendUrl}/api/nearby-cats`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ location, page }),
+    signal: AbortSignal.timeout(10_000)
+  });
+  if (!response.ok)
+    throw new Error((await response.json().catch(() => ({}))).error || "Could not refresh cats.");
   return response.json();
 }
 
@@ -924,7 +1037,10 @@ function poolNeedsRevalidation(feedCache) {
   const validatedAt = poolValidatedAt(feedCache);
   if (validatedAt === null) return false;
   const now = Date.now();
-  return now - validatedAt >= AVAILABILITY_MAX_AGE_MS && now >= (Number(feedCache.validationRetryAfter) || 0);
+  return (
+    now - validatedAt >= AVAILABILITY_MAX_AGE_MS &&
+    now >= (Number(feedCache.validationRetryAfter) || 0)
+  );
 }
 
 // The cache as it is in storage right now, falling back to the copy this
@@ -945,7 +1061,10 @@ async function revalidatePool(feedCache) {
   if (navigator.onLine === false) return { feedCache, allGone: false };
   try {
     const checkedIds = [...new Set(feedCache.cards.map((card) => card.id))];
-    const availableIds = await fetchAvailableIds(checkedIds, AbortSignal.timeout(VALIDATE_TIMEOUT_MS));
+    const availableIds = await fetchAvailableIds(
+      checkedIds,
+      AbortSignal.timeout(VALIDATE_TIMEOUT_MS)
+    );
     const goneIds = new Set(checkedIds.filter((id) => !availableIds.has(id)));
 
     // Only ids that were actually checked can be dropped, so a card another
@@ -954,14 +1073,22 @@ async function revalidatePool(feedCache) {
     const survivors = base.cards.filter((card) => !goneIds.has(card.id));
     if (!survivors.length) return { feedCache: base, allGone: true };
 
-    const pruned = { ...base, cards: survivors, seenIds: getSeenIds(base).filter((id) => !goneIds.has(id)), validatedAt: Date.now() };
+    const pruned = {
+      ...base,
+      cards: survivors,
+      seenIds: getSeenIds(base).filter((id) => !goneIds.has(id)),
+      validatedAt: Date.now()
+    };
     delete pruned.validationRetryAfter;
     await storageSet({ feedCache: pruned });
     return { feedCache: pruned, allGone: false };
   } catch (error) {
     console.error("[tabby]", error);
     try {
-      const failed = { ...(await latestPool(feedCache)), validationRetryAfter: Date.now() + VALIDATE_RETRY_COOLDOWN_MS };
+      const failed = {
+        ...(await latestPool(feedCache)),
+        validationRetryAfter: Date.now() + VALIDATE_RETRY_COOLDOWN_MS
+      };
       await storageSet({ feedCache: failed });
       return { feedCache: failed, allGone: false };
     } catch {
@@ -975,13 +1102,18 @@ async function revalidatePool(feedCache) {
 // written until the fetch succeeds, a failed attempt leaves the old cache as-is.
 async function refresh(location, locationLabel, { discardPool = false } = {}) {
   const { feedCache } = await storageGet(["feedCache"]);
-  const isRepeatLocation = !discardPool && sameLocation(feedCache?.location, location) && Boolean(feedCache?.cards?.length);
+  const isRepeatLocation =
+    !discardPool &&
+    sameLocation(feedCache?.location, location) &&
+    Boolean(feedCache?.cards?.length);
   const priorSeenIds = isRepeatLocation ? getSeenIds(feedCache) : [];
   // Only the *seen* cards are dropped on a refresh — whatever the user
   // hasn't looked at yet survives and is topped up with new cards below,
   // rather than being discarded wholesale.
   const priorSeenIdSet = new Set(priorSeenIds);
-  const keptUnseenCards = isRepeatLocation ? feedCache.cards.filter((card) => !priorSeenIdSet.has(card.id)) : [];
+  const keptUnseenCards = isRepeatLocation
+    ? feedCache.cards.filter((card) => !priorSeenIdSet.has(card.id))
+    : [];
   let page = isRepeatLocation ? (feedCache.page || 1) + 1 : 1;
   let feed = await fetchCatsPage(location, page);
   let mergedCards = mergeCards(keptUnseenCards, feed.cards || [], priorSeenIds);
@@ -1005,13 +1137,26 @@ async function refresh(location, locationLabel, { discardPool = false } = {}) {
   // only as recently validated as they were -- resetting validatedAt to now
   // here (as fetchedAt is) would hide their age from poolNeedsRevalidation().
   const fetchedAt = Date.now();
-  const validatedAt = keptUnseenCards.length ? (poolValidatedAt(feedCache) ?? fetchedAt) : fetchedAt;
-  const nextCache = { cards: mergedCards, fetchedAt, validatedAt, radiusMiles: feed.radiusMiles || feedCache?.radiusMiles || 0, location, page, seenIds: [] };
+  const validatedAt = keptUnseenCards.length
+    ? (poolValidatedAt(feedCache) ?? fetchedAt)
+    : fetchedAt;
+  const nextCache = {
+    cards: mergedCards,
+    fetchedAt,
+    validatedAt,
+    radiusMiles: feed.radiusMiles || feedCache?.radiusMiles || 0,
+    location,
+    page,
+    seenIds: []
+  };
   await storageSet({ feedCache: nextCache });
   if (!mergedCards.length) {
     setCardVisible(false);
     $("location-panel").hidden = true;
-    showNotice(`No available cats were found within ${nextCache.radiusMiles} miles. Try using a different {zip} or {explore}.`, { links: NO_RESULTS_LINKS, type: "error" });
+    showNotice(
+      `No available cats were found within ${nextCache.radiusMiles} miles. Try using a different {zip} or {explore}.`,
+      { links: NO_RESULTS_LINKS, type: "error" }
+    );
     return;
   }
   // Every card in mergedCards is guaranteed unseen (seen ones were dropped,
@@ -1027,7 +1172,8 @@ async function refresh(location, locationLabel, { discardPool = false } = {}) {
 
 async function _start({ requestLocation = false } = {}) {
   setCardVisible(false);
-  const { settings = { postalcode: "", location: null }, feedCache: storedCache } = await storageGet(["settings", "feedCache"]);
+  const { settings = { postalcode: "", location: null }, feedCache: storedCache } =
+    await storageGet(["settings", "feedCache"]);
   let feedCache = storedCache;
   let poolIsDead = false;
   if (poolNeedsRevalidation(feedCache)) {
@@ -1039,28 +1185,41 @@ async function _start({ requestLocation = false } = {}) {
     postalcode: settings.postalcode || "",
     location: settings.location || null
   };
-  const locationLabel = resolvedSettings.postalcode ? `from ${resolvedSettings.postalcode}` : "from you";
+  const locationLabel = resolvedSettings.postalcode
+    ? `from ${resolvedSettings.postalcode}`
+    : "from you";
   const age = feedCache ? Date.now() - feedCache.fetchedAt : Infinity;
-  const seenRatio = feedCache?.cards?.length ? getSeenIds(feedCache).length / feedCache.cards.length : 1;
-  const shouldRefresh = poolIsDead || !feedCache?.cards?.length || (age >= FRESH_MS && seenRatio >= SEEN_REFRESH_RATIO);
+  const seenRatio = feedCache?.cards?.length
+    ? getSeenIds(feedCache).length / feedCache.cards.length
+    : 1;
+  const shouldRefresh =
+    poolIsDead || !feedCache?.cards?.length || (age >= FRESH_MS && seenRatio >= SEEN_REFRESH_RATIO);
   if (feedCache?.cards?.length && !poolIsDead) {
     const { selected, nextSeenIds } = nextCard(feedCache.cards, getSeenIds(feedCache));
     await storageSet({ feedCache: { ...feedCache, seenIds: nextSeenIds } });
     renderCard(selected, { stale: shouldRefresh, locationLabel });
   } else if (feedCache && !feedCache.cards?.length) {
-    showNotice(`No available cats were found within ${feedCache.radiusMiles || 0} miles. Try using a different {zip} or {explore}.`, { links: NO_RESULTS_LINKS, type: "error" });
+    showNotice(
+      `No available cats were found within ${feedCache.radiusMiles || 0} miles. Try using a different {zip} or {explore}.`,
+      { links: NO_RESULTS_LINKS, type: "error" }
+    );
   }
   const location = await resolveLocation(resolvedSettings, requestLocation);
   if (!location) {
     $("location-panel").hidden = false;
     if (requestLocation) {
-      showNotice("Unable to determine your location. Try entering a {zip} instead.", { links: [{ ...ZIP_SETTINGS_LINK, token: "zip" }], type: "error" });
+      showNotice("Unable to determine your location. Try entering a {zip} instead.", {
+        links: [{ ...ZIP_SETTINGS_LINK, token: "zip" }],
+        type: "error"
+      });
     }
     return;
   }
   $("location-panel").hidden = true;
   if (shouldRefresh) {
-    try { await refresh(location, locationLabel, { discardPool: poolIsDead }); } catch (error) {
+    try {
+      await refresh(location, locationLabel, { discardPool: poolIsDead });
+    } catch (error) {
       console.error("[tabby]", error);
       if (navigator.onLine === false) {
         showNotice(OFFLINE_MESSAGE, { type: "error" });
@@ -1081,7 +1240,9 @@ async function _start({ requestLocation = false } = {}) {
 
 function start(options = {}) {
   if (inFlight) return inFlight;
-  inFlight = _start(options).finally(() => { inFlight = null; });
+  inFlight = _start(options).finally(() => {
+    inFlight = null;
+  });
   return inFlight;
 }
 
@@ -1103,12 +1264,17 @@ async function exploreArea() {
       body: JSON.stringify({ location: { lat: entry.lat, lon: entry.lon }, page: 1 }),
       signal: AbortSignal.timeout(10_000)
     });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not explore that area.");
+    if (!response.ok)
+      throw new Error(
+        (await response.json().catch(() => ({}))).error || "Could not explore that area."
+      );
     const feed = await response.json();
     if (!feed.cards?.length) {
       exploreBatch = null;
       hideExploreBanner();
-      showNotice(`No available cats were found near ${entry.label}. Try exploring again.`, { type: "error" });
+      showNotice(`No available cats were found near ${entry.label}. Try exploring again.`, {
+        type: "error"
+      });
       return;
     }
     const { selected, nextSeenIds } = nextCard(feed.cards, []);
@@ -1120,7 +1286,12 @@ async function exploreArea() {
     console.error("[tabby]", error);
     exploreBatch = null;
     hideExploreBanner();
-    showNotice(navigator.onLine === false ? OFFLINE_MESSAGE : "Unable to explore that area right now. Try again.", { type: "error" });
+    showNotice(
+      navigator.onLine === false
+        ? OFFLINE_MESSAGE
+        : "Unable to explore that area right now. Try again.",
+      { type: "error" }
+    );
   }
 }
 

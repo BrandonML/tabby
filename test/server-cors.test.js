@@ -29,7 +29,11 @@ function runWithOrigin({ allowOrigin, requestOrigin }) {
     server.close();
   `;
 
-  const result = spawnSync("node", ["--input-type=module", "-e", script], { env, encoding: "utf8", timeout: 2000 });
+  const result = spawnSync("node", ["--input-type=module", "-e", script], {
+    env,
+    encoding: "utf8",
+    timeout: 2000
+  });
   if (result.status !== 0) throw new Error(result.stderr);
   return JSON.parse(result.stdout.trim());
 }
@@ -37,23 +41,34 @@ function runWithOrigin({ allowOrigin, requestOrigin }) {
 describe("server CORS multi-origin resolution", () => {
   it("reflects the request Origin when it's in the allowlist", () => {
     const headers = runWithOrigin({
-      allowOrigin: "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig,chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho",
+      allowOrigin:
+        "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig,chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho",
       requestOrigin: "chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho"
     });
-    assert.strictEqual(headers["access-control-allow-origin"], "chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho");
+    assert.strictEqual(
+      headers["access-control-allow-origin"],
+      "chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho"
+    );
     assert.strictEqual(headers["vary"], "Origin");
   });
 
   it("falls back to the first allowed origin when the request Origin isn't in the allowlist", () => {
     const headers = runWithOrigin({
-      allowOrigin: "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig,chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho",
+      allowOrigin:
+        "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig,chrome-extension://fieeoalehgckgnkohkdblljmgaemaiho",
       requestOrigin: "chrome-extension://someunknownid"
     });
-    assert.strictEqual(headers["access-control-allow-origin"], "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig");
+    assert.strictEqual(
+      headers["access-control-allow-origin"],
+      "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig"
+    );
   });
 
   it("is permissive when ALLOW_ORIGIN is unset", () => {
-    const headers = runWithOrigin({ allowOrigin: undefined, requestOrigin: "chrome-extension://anything" });
+    const headers = runWithOrigin({
+      allowOrigin: undefined,
+      requestOrigin: "chrome-extension://anything"
+    });
     assert.strictEqual(headers["access-control-allow-origin"], "*");
   });
 
@@ -62,6 +77,9 @@ describe("server CORS multi-origin resolution", () => {
       allowOrigin: "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig",
       requestOrigin: "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig"
     });
-    assert.strictEqual(headers["access-control-allow-origin"], "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig");
+    assert.strictEqual(
+      headers["access-control-allow-origin"],
+      "chrome-extension://elfpnkoboidkgahmoggodpnmekfodcig"
+    );
   });
 });

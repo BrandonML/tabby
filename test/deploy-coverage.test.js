@@ -18,21 +18,42 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => fs.readFileSync(path.join(ROOT, relativePath), "utf8");
 
 // Every route literal in server/index.js: "/healthz" and "/api/<name>".
-const serverRoutes = [...new Set([...read("server/index.js").matchAll(/"(\/(?:healthz|api\/[a-z][a-z-]*))"/g)].map((match) => match[1]))].sort();
+const serverRoutes = [
+  ...new Set(
+    [...read("server/index.js").matchAll(/"(\/(?:healthz|api\/[a-z][a-z-]*))"/g)].map(
+      (match) => match[1]
+    )
+  )
+].sort();
 
 describe("release safety net covers every server route", () => {
   it("finds the routes this test is meant to guard (so a regex or refactor can't make it vacuous)", () => {
-    for (const route of ["/healthz", "/api/nearby-cats", "/api/validate-cats", "/api/photo-thumb", "/api/photo-share"]) {
-      assert.ok(serverRoutes.includes(route), `expected server/index.js to define ${route}; found ${serverRoutes.join(", ")}`);
+    for (const route of [
+      "/healthz",
+      "/api/nearby-cats",
+      "/api/validate-cats",
+      "/api/photo-thumb",
+      "/api/photo-share"
+    ]) {
+      assert.ok(
+        serverRoutes.includes(route),
+        `expected server/index.js to define ${route}; found ${serverRoutes.join(", ")}`
+      );
     }
   });
 
   it("smoke-tests every route against production in deploy-verify.yml", () => {
     const workflow = read(".github/workflows/deploy-verify.yml");
     const smokeStep = workflow.slice(workflow.indexOf("Smoke test the live API"));
-    assert.ok(smokeStep.length < workflow.length, "deploy-verify.yml should have a 'Smoke test the live API' step");
+    assert.ok(
+      smokeStep.length < workflow.length,
+      "deploy-verify.yml should have a 'Smoke test the live API' step"
+    );
     for (const route of serverRoutes) {
-      assert.ok(smokeStep.includes(route), `deploy-verify.yml's smoke test never calls ${route} -- add a check for it (or a production regression there would go unnoticed)`);
+      assert.ok(
+        smokeStep.includes(route),
+        `deploy-verify.yml's smoke test never calls ${route} -- add a check for it (or a production regression there would go unnoticed)`
+      );
     }
   });
 
@@ -40,23 +61,34 @@ describe("release safety net covers every server route", () => {
     it(`is described in ${doc}`, () => {
       const text = read(doc);
       for (const route of serverRoutes) {
-        assert.ok(text.includes(route), `${doc} never mentions ${route} -- update it (AGENTS.md section 6, docs map)`);
+        assert.ok(
+          text.includes(route),
+          `${doc} never mentions ${route} -- update it (AGENTS.md section 6, docs map)`
+        );
       }
     });
   }
 });
 
 describe("live-API tests can't be orphaned", () => {
-  const liveFiles = fs.readdirSync(path.join(ROOT, "test-live")).filter((name) => name.endsWith(".js"));
+  const liveFiles = fs
+    .readdirSync(path.join(ROOT, "test-live"))
+    .filter((name) => name.endsWith(".js"));
   const script = JSON.parse(read("package.json")).scripts["test:live"];
 
   it("finds live test files to check", () => {
-    assert.ok(liveFiles.length >= 2, `expected the live test files, found: ${liveFiles.join(", ")}`);
+    assert.ok(
+      liveFiles.length >= 2,
+      `expected the live test files, found: ${liveFiles.join(", ")}`
+    );
   });
 
   for (const file of liveFiles) {
     it(`npm run test:live runs test-live/${file}`, () => {
-      assert.ok(script.includes(`test-live/${file}`), `package.json's test:live script doesn't list test-live/${file}, so it would never run`);
+      assert.ok(
+        script.includes(`test-live/${file}`),
+        `package.json's test:live script doesn't list test-live/${file}, so it would never run`
+      );
     });
 
     // CI never executes these, so an import error or crash on load would only

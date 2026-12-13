@@ -45,7 +45,14 @@ async function refreshCacheForLocation(location, nextSettings) {
     }
     await chrome.storage.local.set({
       settings: safeSettings,
-      feedCache: { cards: payload.cards || [], fetchedAt: Date.now(), radiusMiles: payload.radiusMiles || 0, location, page: 1, seenIds: [] }
+      feedCache: {
+        cards: payload.cards || [],
+        fetchedAt: Date.now(),
+        radiusMiles: payload.radiusMiles || 0,
+        location,
+        page: 1,
+        seenIds: []
+      }
     });
     setSaved("Saved.");
     setTimeout(() => closeSettings.click(), 600);

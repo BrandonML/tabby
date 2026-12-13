@@ -5,8 +5,13 @@ import { server, buildPhotoShareUrl } from "../server/index.js";
 
 describe("buildPhotoShareUrl", () => {
   it("forces a share-sized width on a valid RescueGroups CDN URL", () => {
-    const result = buildPhotoShareUrl("https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg");
-    assert.strictEqual(result, "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg?width=640");
+    const result = buildPhotoShareUrl(
+      "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg"
+    );
+    assert.strictEqual(
+      result,
+      "https://cdn.rescuegroups.org/1409/pictures/animals/22664/22664830/103576412.jpg?width=640"
+    );
   });
 
   it("discards a caller-supplied width/query instead of trusting it", () => {
@@ -62,7 +67,8 @@ describe("GET /api/photo-share", () => {
       return {
         ok: true,
         headers: new Map([["content-type", "image/jpeg"]]),
-        arrayBuffer: async () => fakeImage.buffer.slice(fakeImage.byteOffset, fakeImage.byteOffset + fakeImage.byteLength)
+        arrayBuffer: async () =>
+          fakeImage.buffer.slice(fakeImage.byteOffset, fakeImage.byteOffset + fakeImage.byteLength)
       };
     });
 
@@ -73,11 +79,17 @@ describe("GET /api/photo-share", () => {
     assert.strictEqual(res.headers["content-type"], "image/jpeg");
     assert.strictEqual(res.headers["access-control-allow-origin"], "*");
     assert.deepStrictEqual(body, fakeImage);
-    assert.strictEqual(requestedUrl, "https://cdn.rescuegroups.org/pic.jpg?width=640", "must request the share width, not the analysis thumbnail width");
+    assert.strictEqual(
+      requestedUrl,
+      "https://cdn.rescuegroups.org/pic.jpg?width=640",
+      "must request the share width, not the analysis thumbnail width"
+    );
   });
 
   it("returns 400 for a disallowed host without ever calling fetch", async () => {
-    const fetchSpy = mock.method(global, "fetch", async () => { throw new Error("should not be called"); });
+    const fetchSpy = mock.method(global, "fetch", async () => {
+      throw new Error("should not be called");
+    });
 
     const url = encodeURIComponent("https://evil.example.com/pic.jpg");
     const { res, body } = await get(`/api/photo-share?url=${url}`);
@@ -92,7 +104,8 @@ describe("GET /api/photo-share", () => {
     mock.method(global, "fetch", async () => ({
       ok: true,
       headers: new Map([["content-type", "image/jpeg"]]),
-      arrayBuffer: async () => bigImage.buffer.slice(bigImage.byteOffset, bigImage.byteOffset + bigImage.byteLength)
+      arrayBuffer: async () =>
+        bigImage.buffer.slice(bigImage.byteOffset, bigImage.byteOffset + bigImage.byteLength)
     }));
 
     const url = encodeURIComponent("https://cdn.rescuegroups.org/pic.jpg");
@@ -103,10 +116,13 @@ describe("GET /api/photo-share", () => {
 
   it("405s a non-GET request", async () => {
     const { res } = await new Promise((resolve, reject) => {
-      const req = http.request({ hostname: "127.0.0.1", port, path: "/api/photo-share?url=x", method: "POST" }, (resp) => {
-        resp.resume();
-        resp.on("end", () => resolve({ res: resp }));
-      });
+      const req = http.request(
+        { hostname: "127.0.0.1", port, path: "/api/photo-share?url=x", method: "POST" },
+        (resp) => {
+          resp.resume();
+          resp.on("end", () => resolve({ res: resp }));
+        }
+      );
       req.on("error", reject);
       req.end();
     });
