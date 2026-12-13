@@ -10,7 +10,8 @@
     "release": "node scripts/release.js",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{js,json,css}\"",
-    "format:check": "prettier --check \"**/*.{js,json,css}\""
+    "format:check": "prettier --check \"**/*.{js,json,css}\"",
+    "release:zip": "node scripts/release.js --zip-only"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

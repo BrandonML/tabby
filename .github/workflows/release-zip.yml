@@ -1,0 +1,66 @@
+name: Release zip
+
+# Builds the store zip for a release tag, validates it, and attaches it to the
+# GitHub Release. Dispatched by tag-release.yml (a tag pushed with GITHUB_TOKEN
+# does not trigger other workflows, so the dispatch is explicit). Can also be
+# run by hand: Actions > Release zip > Run workflow, ref = v<version>.
+# Uploading the zip to the Chrome Web Store and Edge Add-ons stays manual.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Release tag to build, e.g. v2.4.2"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Public production API URL (also in RELEASE.md); not a secret.
+  BACKEND_URL: https://p01--tabby--bklqdgzwx4md.code.run
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # attach the zip to the existing Release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ inputs.ref }}
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check the tag matches manifest.json and package.json
+        run: |
+          set -e
+          TAG="${{ inputs.ref }}"
+          VERSION=$(node -p "require('./manifest.json').version")
+          PKG=$(node -p "require('./package.json').version")
+          [ "$TAG" = "v$VERSION" ] || { echo "::error::Tag $TAG does not equal manifest version v$VERSION"; exit 1; }
+          [ "$PKG" = "$VERSION" ] || { echo "::error::package.json $PKG does not equal manifest $VERSION"; exit 1; }
+
+      - name: Build the zip
+        run: npm run release:zip -- "$BACKEND_URL"
+
+      - name: Validate the zip
+        run: |
+          set -e
+          ZIP="dist/${{ inputs.ref }}.zip"
+          unzip -Z1 "$ZIP" > entries.txt
+          grep -qx 'manifest.json' entries.txt || { echo "::error::manifest.json is not at the zip root"; exit 1; }
+          if grep -nE '(^|/)(\.git|\.github|node_modules|test|test-live|test-support|server|benchmark|webstore|scripts|dist)(/|$)|(^|/)\.env|\.map$|(^|/)package(-lock)?\.json$' entries.txt; then
+            echo "::error::Forbidden file in zip"; exit 1
+          fi
+          unzip -p "$ZIP" manifest.json | node -e 'const m=JSON.parse(require("fs").readFileSync(0,"utf8")); if (m.manifest_version!==3) process.exit(1); if ("v"+m.version!=="${{ inputs.ref }}") process.exit(1)'
+          unzip -p "$ZIP" extension/config.js | grep -q "BACKEND_URL = \"$BACKEND_URL\"" || { echo "::error::Production BACKEND_URL not baked into the zip"; exit 1; }
+          echo "Zip OK:"; cat entries.txt
+
+      - name: Attach the zip to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.ref }}" "dist/${{ inputs.ref }}.zip" --clobber --repo "${{ github.repository }}"

@@ -59,36 +59,26 @@ function collectFiles(dir, baseDir, out = []) {
   return out;
 }
 
-export function run(argv, rootDir = ROOT) {
-  const version = argv[2];
-  const backendUrl = argv[3];
-  const usage =
-    "Usage: npm run release <version> <backendUrl> (e.g. npm run release 0.2.0 https://tabby-api.example.com)";
-  if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
-    throw new ReleaseError(`${usage}. Got version: ${version ?? "(none)"}`);
-  }
+function parseBackendUrl(backendUrl, usage) {
   if (!backendUrl || !/^https:\/\/.+/.test(backendUrl)) {
     throw new ReleaseError(
       `${usage}. Got backendUrl: ${backendUrl ?? "(none)"} (must start with https://)`
     );
   }
+}
 
+/**
+ * Stages manifest.json, favicon.ico and extension/ (with the production
+ * BACKEND_URL injected into the staged copy only) and writes dist/v<version>.zip,
+ * where <version> is whatever manifest.json currently says. Does not bump
+ * versions, so it is safe to run on a tag checkout in CI.
+ */
+export function buildZip(backendUrl, rootDir = ROOT) {
   const manifestPath = path.join(rootDir, "manifest.json");
-  const packagePath = path.join(rootDir, "package.json");
   const extensionDir = path.join(rootDir, "extension");
   const faviconPath = path.join(rootDir, "favicon.ico");
   const distDir = path.join(rootDir, "dist");
-
-  writeJsonVersion(manifestPath, version);
-  writeJsonVersion(packagePath, version);
-
-  const manifestVersion = readJson(manifestPath).version;
-  const packageVersion = readJson(packagePath).version;
-  if (manifestVersion !== version || packageVersion !== version) {
-    throw new ReleaseError(
-      `Version mismatch after write: manifest.json=${manifestVersion}, package.json=${packageVersion}, expected=${version}`
-    );
-  }
+  const version = readJson(manifestPath).version;
 
   const stagingDir = fs.mkdtempSync(path.join(os.tmpdir(), "tabby-release-"));
   try {
@@ -110,11 +100,47 @@ export function run(argv, rootDir = ROOT) {
   }
 }
 
+export function run(argv, rootDir = ROOT) {
+  const version = argv[2];
+  const backendUrl = argv[3];
+  const usage =
+    "Usage: npm run release <version> <backendUrl> (e.g. npm run release 0.2.0 https://tabby-api.example.com)";
+  if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new ReleaseError(`${usage}. Got version: ${version ?? "(none)"}`);
+  }
+  parseBackendUrl(backendUrl, usage);
+
+  const manifestPath = path.join(rootDir, "manifest.json");
+  const packagePath = path.join(rootDir, "package.json");
+
+  writeJsonVersion(manifestPath, version);
+  writeJsonVersion(packagePath, version);
+
+  const manifestVersion = readJson(manifestPath).version;
+  const packageVersion = readJson(packagePath).version;
+  if (manifestVersion !== version || packageVersion !== version) {
+    throw new ReleaseError(
+      `Version mismatch after write: manifest.json=${manifestVersion}, package.json=${packageVersion}, expected=${version}`
+    );
+  }
+
+  return buildZip(backendUrl, rootDir);
+}
+
+/** CLI for CI: build the zip for the version already in manifest.json. */
+export function runBuildOnly(argv, rootDir = ROOT) {
+  const backendUrl = argv[2];
+  parseBackendUrl(backendUrl, "Usage: npm run release:zip -- <backendUrl>");
+  return buildZip(backendUrl, rootDir);
+}
+
 const isMain =
   process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   try {
-    const zipPath = run(process.argv);
+    // `--zip-only <backendUrl>` builds without bumping versions (used by release-zip.yml).
+    const zipOnly = process.argv[2] === "--zip-only";
+    const zipPath = zipOnly ? runBuildOnly(process.argv.slice(1)) : run(process.argv);
     console.log(`[release] Wrote ${zipPath}`);
   } catch (error) {
     console.error(`[release] ${error.message}`);

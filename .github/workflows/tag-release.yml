@@ -1,31 +1,42 @@
 name: Tag release
 
-# manifest.json and package.json are always bumped together by
-# scripts/release.js, so manifest.json's version is the single source of
-# truth for "what version just landed on main." Runs on every push to main
-# and no-ops if that version is already tagged, so it's safe to fire on
-# every merge rather than needing to detect "was this a release commit."
+# manifest.json is the single source of truth for the version (scripts/release.js
+# bumps it together with package.json). On a push to main that changes the
+# manifest version, tag the commit v<version>, create a GitHub Release with
+# generated notes, and dispatch release-zip.yml to build and attach the store
+# zip. Pushes that do not change the version do nothing.
 on:
   push:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   tag:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the Release
+      actions: write # dispatch release-zip.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
-      - name: Create and push a version tag if one doesn't already exist
+      - name: Tag, create the Release and build the zip when the version changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
         run: |
           set -e
           VERSION=$(node -p "require('./manifest.json').version")
           TAG="v$VERSION"
 
+          OLD=$(git show "$BEFORE:manifest.json" 2>/dev/null | node -e 'try{console.log(JSON.parse(require("fs").readFileSync(0,"utf8")).version)}catch{console.log("")}' || true)
+          if [ "$OLD" = "$VERSION" ]; then
+            echo "Manifest version unchanged ($VERSION) -- nothing to release."
+            exit 0
+          fi
           if git rev-parse "$TAG" >/dev/null 2>&1; then
             echo "Tag $TAG already exists -- nothing to do."
             exit 0
@@ -35,4 +46,6 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "$TAG" -m "Release $TAG"
           git push origin "$TAG"
-          echo "Created and pushed $TAG."
+          gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+          gh workflow run release-zip.yml --ref main -f ref="$TAG"
+          echo "Created $TAG, its Release, and dispatched release-zip.yml."

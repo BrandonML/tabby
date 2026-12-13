@@ -20,7 +20,7 @@ Tabby is a Manifest V3 new-tab extension (Chrome Web Store and Edge Add-ons) bac
 | Test | `npm test` (`node --test`) |
 | Live API test | `npm run test:live` (needs real `RG_API_KEY` in `.env`; manual only) |
 | Server | `npm run start:server` |
-| Release zip | `npm run release <version> <backendUrl>` (see `RELEASE.md`) |
+| Release zip | `npm run release <version> <backendUrl>` (bumps versions, see `RELEASE.md`); `npm run release:zip -- <backendUrl>` builds the zip without a bump (used by `release-zip.yml`) |
 
 ## 3. Layout and repo rules
 - `/extension` (Chrome + Edge): `manifest.json` permissions are exactly `["storage", "geolocation"]`; add none without a row in `webstore/WEBSTORE.md`'s Permissions Justification table. `extension/config.js` `BACKEND_URL` stays `http://localhost:8787` in the repo; only the staged copy that `npm run release` zips is rewritten (temporary manual smoke tests must be reverted before commit). Validate service worker registration and reactivation. Keep the new-tab UI minimal.
@@ -38,7 +38,7 @@ Tabby is a Manifest V3 new-tab extension (Chrome Web Store and Edge Add-ons) bac
 - `test/deploy-coverage.test.js` guards the deploy path filter; update it with any filter change.
 
 ## 5. Release and deploy
-Runbook: `RELEASE.md`. Workflows: `ci.yml` (required check `test`), `tag-release.yml` (tags `v<manifest version>`), `deploy-verify.yml` (waits for `/healthz` to report the commit SHA, then smoke tests). Northflank builds only when `server/**` or `Dockerfile` change; `deploy-verify.yml` mirrors that filter. Docs, extension-only and test-only merges deploy nothing: confirm and say so. Store submission needs Brandon's go-ahead.
+Runbook: `RELEASE.md`. Workflows: `ci.yml` (required check `test`), `tag-release.yml` (when the manifest version changes on `main`: tags `v<version>`, creates the GitHub Release, dispatches `release-zip.yml`), `release-zip.yml` (builds and validates the store zip from the tag and attaches it to the Release), `deploy-verify.yml` (waits for `/healthz` to report the commit SHA, then smoke tests). Northflank builds only when `server/**` or `Dockerfile` change; `deploy-verify.yml` mirrors that filter. Docs, extension-only and test-only merges deploy nothing: confirm and say so. Store submission needs Brandon's go-ahead.
 
 ## 6. Docs map (if you change X, check Y; then search the whole repo)
 | Change | Check |
