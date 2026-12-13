@@ -9,7 +9,7 @@ If you have no memory tools: (1) work on a branch, open a PR, run `npm run lint`
 If a rule here or in memory is wrong or missing, fix it (`dev.rules.maintenance`).
 
 ## 1. Snapshot
-Tabby is a Manifest V3 new-tab extension (Chrome Web Store and Edge Add-ons) backed by a Node API on Northflank that proxies RescueGroups. Runtime: Node 22 (`.nvmrc`, `Dockerfile` `node:22-alpine`). Merging to `main` auto-deploys the server when `server/**` or `Dockerfile` change; store submission is manual.
+Tabby is a Manifest V3 new-tab extension (Chrome Web Store and Edge Add-ons) backed by a Node API on Northflank that proxies RescueGroups. Runtime: Node 26 LTS (`.nvmrc`, `Dockerfile` `node:26-alpine`). Merging to `main` auto-deploys the server when `server/**` or `Dockerfile` change; store submission is manual.
 
 ## 2. Commands
 | Task | Command |
