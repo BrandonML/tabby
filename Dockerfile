@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:26-alpine
 WORKDIR /app
 # package.json declares "type": "module" -- server/index.js and
 # server/rescuegroups.js rely on that for import/export syntax to parse as
