@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildSearchRequest, normalizeCards, validateLocation, searchRadius, findNearbyCats, validateAnimalIds, buildAvailabilityRequest, findAvailableIds } from "../server/rescuegroups.js";
+import {
+  buildSearchRequest,
+  normalizeCards,
+  validateLocation,
+  searchRadius,
+  findNearbyCats,
+  validateAnimalIds,
+  buildAvailabilityRequest,
+  findAvailableIds
+} from "../server/rescuegroups.js";
 
 test("ZIP fallback uses RescueGroups native postalcode radius filter", () => {
   const request = buildSearchRequest({ postalcode: "33629" }, 25);
@@ -38,11 +47,38 @@ test("coordinates are accepted and invalid locations are rejected", () => {
 test("normalizer uses attributes.distance and selects first usable ordered image", () => {
   const recentDate = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString();
   const cards = normalizeCards({
-    data: [{ id: "1", attributes: { name: "Mochi", distance: 2.4, url: "https://rescue.test/mochi", updatedDate: recentDate }, relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p2", type: "pictures" }, { id: "p1", type: "pictures" }] } } }],
+    data: [
+      {
+        id: "1",
+        attributes: {
+          name: "Mochi",
+          distance: 2.4,
+          url: "https://rescue.test/mochi",
+          updatedDate: recentDate
+        },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: {
+            data: [
+              { id: "p2", type: "pictures" },
+              { id: "p1", type: "pictures" }
+            ]
+          }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Local Rescue", url: "https://rescue.test" } },
-      { id: "p2", type: "pictures", attributes: { order: 2, large: { url: "https://images.test/second.jpg" } } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/first.jpg" } } }
+      {
+        id: "p2",
+        type: "pictures",
+        attributes: { order: 2, large: { url: "https://images.test/second.jpg" } }
+      },
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/first.jpg" } }
+      }
     ]
   });
   assert.equal(cards[0].distanceMiles, 2.4);
@@ -53,21 +89,54 @@ test("normalizer uses attributes.distance and selects first usable ordered image
 });
 
 test("normalizer excludes photo relationships without usable URLs", () => {
-  assert.deepEqual(normalizeCards({ data: [{ id: "1", relationships: { pictures: { data: [{ id: "p", type: "pictures" }] } } }], included: [{ id: "p", type: "pictures", attributes: { order: 1 } }] }), []);
+  assert.deepEqual(
+    normalizeCards({
+      data: [{ id: "1", relationships: { pictures: { data: [{ id: "p", type: "pictures" }] } } }],
+      included: [{ id: "p", type: "pictures", attributes: { order: 1 } }]
+    }),
+    []
+  );
 });
 
 test("normalizer drops stale cards and normalizes scheme-less rescue URLs", () => {
   const staleDate = new Date(Date.now() - 1000 * 60 * 60 * 24 * 366).toISOString();
   const cards = normalizeCards({
     data: [
-      { id: "stale", attributes: { name: "Oldie", updatedDate: staleDate, url: "www.example.com/oldie" }, relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } } },
-      { id: "fresh", attributes: { name: "Milo", ageString: "2 years", updatedDate: new Date().toISOString(), url: "www.example.com/milo" }, relationships: { orgs: { data: [{ id: "o2", type: "orgs" }] }, pictures: { data: [{ id: "p2", type: "pictures" }] } } }
+      {
+        id: "stale",
+        attributes: { name: "Oldie", updatedDate: staleDate, url: "www.example.com/oldie" },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      },
+      {
+        id: "fresh",
+        attributes: {
+          name: "Milo",
+          ageString: "2 years",
+          updatedDate: new Date().toISOString(),
+          url: "www.example.com/milo"
+        },
+        relationships: {
+          orgs: { data: [{ id: "o2", type: "orgs" }] },
+          pictures: { data: [{ id: "p2", type: "pictures" }] }
+        }
+      }
     ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Old Rescue", url: "www.oldrescue.test" } },
       { id: "o2", type: "orgs", attributes: { name: "Fresh Rescue", url: "www.freshrescue.test" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/old.jpg" } } },
-      { id: "p2", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/fresh.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/old.jpg" } }
+      },
+      {
+        id: "p2",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/fresh.jpg" } }
+      }
     ]
   });
   assert.equal(cards.length, 1);
@@ -79,14 +148,23 @@ test("normalizer drops stale cards and normalizes scheme-less rescue URLs", () =
 test("normalizer rejects cards with updatedDate older than one year", () => {
   const oldDate = "2023-03-15T00:28:57Z";
   const cards = normalizeCards({
-    data: [{
-      id: "old",
-      attributes: { name: "Oldie", updatedDate: oldDate, url: "www.example.com/oldie" },
-      relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } }
-    }],
+    data: [
+      {
+        id: "old",
+        attributes: { name: "Oldie", updatedDate: oldDate, url: "www.example.com/oldie" },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Old Rescue", url: "www.oldrescue.test" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/old.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/old.jpg" } }
+      }
     ]
   });
   assert.deepEqual(cards, []);
@@ -95,14 +173,23 @@ test("normalizer rejects cards with updatedDate older than one year", () => {
 test("normalizer rejects stale cards when the API uses updatedAt instead of updatedDate", () => {
   const oldDate = "2018-05-01T21:44:33Z";
   const cards = normalizeCards({
-    data: [{
-      id: "oldat",
-      attributes: { name: "Oldie", updatedAt: oldDate, url: "www.example.com/oldie" },
-      relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } }
-    }],
+    data: [
+      {
+        id: "oldat",
+        attributes: { name: "Oldie", updatedAt: oldDate, url: "www.example.com/oldie" },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Old Rescue", url: "www.oldrescue.test" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/old.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/old.jpg" } }
+      }
     ]
   });
   assert.deepEqual(cards, []);
@@ -112,14 +199,28 @@ test("normalizer prefers the most recent of updatedDate and updatedAt", () => {
   const recent = new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString();
   const older = new Date(Date.now() - 1000 * 60 * 60 * 24 * 400).toISOString();
   const cards = normalizeCards({
-    data: [{
-      id: "choose-newest",
-      attributes: { name: "Nova", updatedDate: older, updatedAt: recent, url: "www.example.com/nova" },
-      relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } }
-    }],
+    data: [
+      {
+        id: "choose-newest",
+        attributes: {
+          name: "Nova",
+          updatedDate: older,
+          updatedAt: recent,
+          url: "www.example.com/nova"
+        },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Nova Rescue", url: "www.novarescue.test" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/nova.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/nova.jpg" } }
+      }
     ]
   });
   assert.equal(cards.length, 1);
@@ -128,10 +229,32 @@ test("normalizer prefers the most recent of updatedDate and updatedAt", () => {
 
 test("normalizer rejects placeholder and malformed http values", () => {
   const cards = normalizeCards({
-    data: [{ id: "1", attributes: { name: "Milo", updatedDate: new Date().toISOString(), url: "http://", profileUrl: "http://" }, relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } } }],
+    data: [
+      {
+        id: "1",
+        attributes: {
+          name: "Milo",
+          updatedDate: new Date().toISOString(),
+          url: "http://",
+          profileUrl: "http://"
+        },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
-      { id: "o", type: "orgs", attributes: { name: "Fresh Rescue", url: "http:/www.robinhoodanimalrescue.org" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/fresh.jpg" } } }
+      {
+        id: "o",
+        type: "orgs",
+        attributes: { name: "Fresh Rescue", url: "http:/www.robinhoodanimalrescue.org" }
+      },
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/fresh.jpg" } }
+      }
     ]
   });
   assert.equal(cards.length, 1);
@@ -141,19 +264,28 @@ test("normalizer rejects placeholder and malformed http values", () => {
 
 test("normalizer rejects cards with malformed or unsafe imageUrl", () => {
   const cards = normalizeCards({
-    data: [{
-      id: "malformed-img",
-      attributes: { name: "Hacker Cat", updatedDate: new Date().toISOString() },
-      relationships: {
-        orgs: { data: [{ id: "o", type: "orgs" }] },
-        pictures: { data: [{ id: "p1", type: "pictures" }] }
+    data: [
+      {
+        id: "malformed-img",
+        attributes: { name: "Hacker Cat", updatedDate: new Date().toISOString() },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
       }
-    }],
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Rescue" } },
-      // Inert test fixture -- asserting normalizeUrl() rejects this is the point of the test.
-      // eslint-disable-next-line no-script-url
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "javascript:alert(1)" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: {
+          order: 1,
+          // Inert test fixture -- asserting normalizeUrl() rejects this is the point of the test.
+          // eslint-disable-next-line no-script-url
+          original: { url: "javascript:alert(1)" }
+        }
+      }
     ]
   });
   assert.deepEqual(cards, []);
@@ -161,10 +293,23 @@ test("normalizer rejects cards with malformed or unsafe imageUrl", () => {
 
 function cardWithFee(adoptionFeeString) {
   return normalizeCards({
-    data: [{ id: "1", attributes: { name: "Milo", updatedDate: new Date().toISOString(), adoptionFeeString }, relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } } }],
+    data: [
+      {
+        id: "1",
+        attributes: { name: "Milo", updatedDate: new Date().toISOString(), adoptionFeeString },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Rescue" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/milo.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/milo.jpg" } }
+      }
     ]
   })[0].adoptionFee;
 }
@@ -184,10 +329,23 @@ function daysAgoIso(days) {
 
 function cardWith(extraAttrs) {
   return normalizeCards({
-    data: [{ id: "1", attributes: { name: "Milo", updatedDate: daysAgoIso(1), ...extraAttrs }, relationships: { orgs: { data: [{ id: "o", type: "orgs" }] }, pictures: { data: [{ id: "p1", type: "pictures" }] } } }],
+    data: [
+      {
+        id: "1",
+        attributes: { name: "Milo", updatedDate: daysAgoIso(1), ...extraAttrs },
+        relationships: {
+          orgs: { data: [{ id: "o", type: "orgs" }] },
+          pictures: { data: [{ id: "p1", type: "pictures" }] }
+        }
+      }
+    ],
     included: [
       { id: "o", type: "orgs", attributes: { name: "Rescue" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/milo.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/milo.jpg" } }
+      }
     ]
   })[0];
 }
@@ -204,20 +362,40 @@ test("isNew is true when availableDate is within the 60-day window and updatedDa
 });
 
 test("isNew is false once availableDate falls outside the 60-day window", () => {
-  assert.equal(cardWith({ availableDate: daysAgoIso(75), updatedDate: daysAgoIso(1) }).isNew, false);
+  assert.equal(
+    cardWith({ availableDate: daysAgoIso(75), updatedDate: daysAgoIso(1) }).isNew,
+    false
+  );
 });
 
 // updatedDate can never predate the true status-change date, so a stale
 // updatedDate is a hard ceiling even when availableDate itself looks recent.
 test("isNew is false when updatedDate is stale, even if availableDate is recent", () => {
-  assert.equal(cardWith({ availableDate: daysAgoIso(10), updatedDate: daysAgoIso(90) }).isNew, false);
+  assert.equal(
+    cardWith({ availableDate: daysAgoIso(10), updatedDate: daysAgoIso(90) }).isNew,
+    false
+  );
 });
 
 // Adopted-then-returned (issue #40's Loretta case): availableDate freezes at
 // the original listing date, so updatedDate becomes the proxy instead.
 test("isNew uses updatedDate instead of availableDate when adoptedDate is present (return case)", () => {
-  assert.equal(cardWith({ availableDate: daysAgoIso(400), adoptedDate: daysAgoIso(200), updatedDate: daysAgoIso(5) }).isNew, true);
-  assert.equal(cardWith({ availableDate: daysAgoIso(10), adoptedDate: daysAgoIso(200), updatedDate: daysAgoIso(90) }).isNew, false);
+  assert.equal(
+    cardWith({
+      availableDate: daysAgoIso(400),
+      adoptedDate: daysAgoIso(200),
+      updatedDate: daysAgoIso(5)
+    }).isNew,
+    true
+  );
+  assert.equal(
+    cardWith({
+      availableDate: daysAgoIso(10),
+      adoptedDate: daysAgoIso(200),
+      updatedDate: daysAgoIso(90)
+    }).isNew,
+    false
+  );
 });
 
 test("isSenior is true when birthDate implies an age of 10 or more", () => {
@@ -323,7 +501,9 @@ test("searchRadius throws error falling back to statusText when response is not 
     ok: false,
     status: 502,
     statusText: "Bad Gateway",
-    json: async () => { throw new Error("Unexpected token < in JSON"); }
+    json: async () => {
+      throw new Error("Unexpected token < in JSON");
+    }
   });
   await assert.rejects(
     searchRadius({ postalcode: "33629" }, 25, { apiKey: "test", fetchImpl }),
@@ -336,7 +516,9 @@ test("searchRadius throws a clear error instead of crashing when a 2xx response 
     ok: true,
     status: 200,
     statusText: "OK",
-    json: async () => { throw new Error("Unexpected end of JSON input"); }
+    json: async () => {
+      throw new Error("Unexpected end of JSON input");
+    }
   });
   await assert.rejects(
     searchRadius({ postalcode: "33629" }, 25, { apiKey: "test", fetchImpl }),
@@ -365,7 +547,11 @@ function createMockCards(count) {
     data,
     included: [
       { id: "o", type: "orgs", attributes: { name: "Local Rescue", url: "https://rescue.test" } },
-      { id: "p1", type: "pictures", attributes: { order: 1, original: { url: "https://images.test/first.jpg" } } }
+      {
+        id: "p1",
+        type: "pictures",
+        attributes: { order: 1, original: { url: "https://images.test/first.jpg" } }
+      }
     ]
   };
 }
@@ -424,9 +610,17 @@ test("findNearbyCats trims a >100 cumulative result to 100, keeping the closer s
   assert.equal(result.exhausted, false);
   assert.equal(result.radiusMiles, 150);
   assert.equal(result.cards.length, 100);
-  assert.deepEqual(calls, [25, 75, 150], "must not escalate to 250mi once trimmed cumulative already satisfies target");
+  assert.deepEqual(
+    calls,
+    [25, 75, 150],
+    "must not escalate to 250mi once trimmed cumulative already satisfies target"
+  );
   const ids = result.cards.map((c) => Number(c.id)).sort((a, b) => a - b);
-  assert.deepEqual(ids, Array.from({ length: 100 }, (_, i) => i), "keeps ids 0-99: the full closer two steps plus the nearest 72 of the 150mi step");
+  assert.deepEqual(
+    ids,
+    Array.from({ length: 100 }, (_, i) => i),
+    "keeps ids 0-99: the full closer two steps plus the nearest 72 of the 150mi step"
+  );
 });
 
 test("findNearbyCats exhausts all radii if the target is never reached but finds some cats", async () => {
@@ -484,7 +678,6 @@ test("searchRadius throws error if apiKey is not provided", async () => {
   );
 });
 
-
 test("searchRadius returns normalized cards on successful response", async () => {
   let fetchUrl;
   let fetchOptions;
@@ -508,7 +701,10 @@ test("searchRadius returns normalized cards on successful response", async () =>
   assert.equal(cards[0].name, "Cat 0");
   assert.equal(cards[1].name, "Cat 1");
 
-  assert.match(fetchUrl, /^https:\/\/api\.rescuegroups\.org\/v5\/public\/animals\/search\/available\/cats\/haspic\/\?/);
+  assert.match(
+    fetchUrl,
+    /^https:\/\/api\.rescuegroups\.org\/v5\/public\/animals\/search\/available\/cats\/haspic\/\?/
+  );
 
   assert.equal(fetchOptions.method, "POST");
   assert.equal(fetchOptions.headers.Authorization, apiKey);
@@ -531,14 +727,25 @@ test("validateAnimalIds rejects anything that isn't 1-100 numeric ids", () => {
   assert.throws(() => validateAnimalIds(undefined), message);
   assert.throws(() => validateAnimalIds("101"), message);
   assert.throws(() => validateAnimalIds([]), message);
-  assert.throws(() => validateAnimalIds(Array.from({ length: 101 }, (_, i) => String(i + 1))), message);
+  assert.throws(
+    () => validateAnimalIds(Array.from({ length: 101 }, (_, i) => String(i + 1))),
+    message
+  );
   assert.throws(() => validateAnimalIds(["101", "abc"]), message);
   assert.throws(() => validateAnimalIds(["101", "12 34"]), message);
   assert.throws(() => validateAnimalIds(["1; DROP"]), message);
   assert.throws(() => validateAnimalIds(["101", null]), message);
   assert.throws(() => validateAnimalIds([{ id: "101" }]), message);
-  assert.throws(() => validateAnimalIds(["1234567890123"]), message, "an id longer than 12 digits is not a real RescueGroups id");
-  assert.equal(validateAnimalIds(Array.from({ length: 100 }, (_, i) => String(i + 1))).length, 100, "exactly 100 is allowed");
+  assert.throws(
+    () => validateAnimalIds(["1234567890123"]),
+    message,
+    "an id longer than 12 digits is not a real RescueGroups id"
+  );
+  assert.equal(
+    validateAnimalIds(Array.from({ length: 100 }, (_, i) => String(i + 1))).length,
+    100,
+    "exactly 100 is allowed"
+  );
 });
 
 test("buildAvailabilityRequest filters the available-cats endpoint by animals.id, one page of up to 100", () => {
@@ -547,8 +754,14 @@ test("buildAvailabilityRequest filters the available-cats endpoint by animals.id
   assert.match(url.pathname, /\/public\/animals\/search\/available\/cats\/haspic\/$/);
   assert.equal(url.searchParams.get("limit"), "100");
   assert.equal(url.searchParams.get("page"), "1");
-  assert.equal(url.searchParams.get("fields[animals]"), "name", "only the id is needed, so keep the payload minimal");
-  assert.deepEqual(request.body, { data: { filters: [{ fieldName: "animals.id", operation: "equal", criteria: ["101", "202"] }] } });
+  assert.equal(
+    url.searchParams.get("fields[animals]"),
+    "name",
+    "only the id is needed, so keep the payload minimal"
+  );
+  assert.deepEqual(request.body, {
+    data: { filters: [{ fieldName: "animals.id", operation: "equal", criteria: ["101", "202"] }] }
+  });
 });
 
 test("findAvailableIds returns only the requested ids RescueGroups still lists", async () => {
@@ -564,7 +777,11 @@ test("findAvailableIds returns only the requested ids RescueGroups still lists",
 });
 
 test("findAvailableIds ignores ids in the response that weren't asked about", async () => {
-  const fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ data: [{ id: "101" }, { id: "999" }] }) });
+  const fetchImpl = async () => ({
+    ok: true,
+    status: 200,
+    json: async () => ({ data: [{ id: "101" }, { id: "999" }] })
+  });
   assert.deepEqual(await findAvailableIds(["101"], { apiKey: "test", fetchImpl }), ["101"]);
 });
 
@@ -577,19 +794,40 @@ test("findAvailableIds returns an empty list when nothing is still available, wi
 
 test("findAvailableIds rejects bad ids before touching the network, even with no API key configured", async () => {
   let called = false;
-  const fetchImpl = async () => { called = true; };
-  await assert.rejects(findAvailableIds(["nope"], { apiKey: "test", fetchImpl }), /Provide 1 to 100 numeric animal ids/);
-  await assert.rejects(findAvailableIds(["nope"], { fetchImpl }), /Provide 1 to 100 numeric animal ids/);
+  const fetchImpl = async () => {
+    called = true;
+  };
+  await assert.rejects(
+    findAvailableIds(["nope"], { apiKey: "test", fetchImpl }),
+    /Provide 1 to 100 numeric animal ids/
+  );
+  await assert.rejects(
+    findAvailableIds(["nope"], { fetchImpl }),
+    /Provide 1 to 100 numeric animal ids/
+  );
   assert.equal(called, false);
 });
 
 test("findAvailableIds requires an API key", async () => {
-  await assert.rejects(findAvailableIds(["101"], { fetchImpl: async () => ({}) }), /RG_API_KEY is not configured/);
+  await assert.rejects(
+    findAvailableIds(["101"], { fetchImpl: async () => ({}) }),
+    /RG_API_KEY is not configured/
+  );
 });
 
 test("findAvailableIds surfaces RescueGroups HTTP errors and malformed bodies like searchRadius does", async () => {
-  const httpError = async () => ({ ok: false, status: 429, json: async () => ({ errors: [{ detail: "Rate limited." }] }) });
-  await assert.rejects(findAvailableIds(["101"], { apiKey: "test", fetchImpl: httpError }), /RescueGroups HTTP 429: Rate limited\./);
+  const httpError = async () => ({
+    ok: false,
+    status: 429,
+    json: async () => ({ errors: [{ detail: "Rate limited." }] })
+  });
+  await assert.rejects(
+    findAvailableIds(["101"], { apiKey: "test", fetchImpl: httpError }),
+    /RescueGroups HTTP 429: Rate limited\./
+  );
   const malformed = async () => ({ ok: true, status: 200, json: async () => null });
-  await assert.rejects(findAvailableIds(["101"], { apiKey: "test", fetchImpl: malformed }), /empty or malformed response body/);
+  await assert.rejects(
+    findAvailableIds(["101"], { apiKey: "test", fetchImpl: malformed }),
+    /empty or malformed response body/
+  );
 });

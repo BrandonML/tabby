@@ -5,10 +5,15 @@ import { findAvailableIds, findNearbyCats, validateLocation } from "./rescuegrou
 const port = Number(process.env.PORT || 8787);
 // Comma-separated list — one origin per store build (Chrome, Edge, ...),
 // since each store assigns its own extension ID.
-const allowedOrigins = (process.env.ALLOW_ORIGIN || "").split(",").map((o) => o.trim()).filter(Boolean);
+const allowedOrigins = (process.env.ALLOW_ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
 
 if (allowedOrigins.length === 0 && process.env.NODE_ENV !== "development") {
-  console.warn("WARNING: ALLOW_ORIGIN is not set — accepting requests from any origin. Set ALLOW_ORIGIN to your extension's chrome-extension://<id> origin(s), comma-separated if published to multiple stores, before deploying.");
+  console.warn(
+    "WARNING: ALLOW_ORIGIN is not set — accepting requests from any origin. Set ALLOW_ORIGIN to your extension's chrome-extension://<id> origin(s), comma-separated if published to multiple stores, before deploying."
+  );
 }
 
 function resolveAllowOrigin(requestOrigin) {
@@ -112,7 +117,9 @@ function recordUpstreamFailureAndMaybeAlert(errorMessage) {
   fetch(webhookUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content: `Tabby backend: ${count} upstream failures in the last ${ALERT_WINDOW_MS / 60000} minutes. Latest error: ${errorMessage}` }),
+    body: JSON.stringify({
+      content: `Tabby backend: ${count} upstream failures in the last ${ALERT_WINDOW_MS / 60000} minutes. Latest error: ${errorMessage}`
+    }),
     signal: AbortSignal.timeout(5000)
   }).catch((alertError) => {
     console.error("[tabby-server] failed to send failure alert", { message: alertError.message });
@@ -123,7 +130,7 @@ function send(response, status, body, requestOrigin, extraHeaders = {}) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Access-Control-Allow-Origin": resolveAllowOrigin(requestOrigin),
-    "Vary": "Origin",
+    Vary: "Origin",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     ...extraHeaders
@@ -246,24 +253,27 @@ async function sendPhotoProxy(response, requestOrigin, rawUrl, buildUrl, maxByte
 
   try {
     const upstreamResponse = await fetch(upstreamUrl, { signal: AbortSignal.timeout(5000) });
-    if (!upstreamResponse.ok) return send(response, 502, { error: "Unable to fetch photo." }, requestOrigin);
+    if (!upstreamResponse.ok)
+      return send(response, 502, { error: "Unable to fetch photo." }, requestOrigin);
 
     const contentType = upstreamResponse.headers.get("content-type") || "";
-    if (!contentType.startsWith("image/")) return send(response, 502, { error: "Unexpected upstream content." }, requestOrigin);
+    if (!contentType.startsWith("image/"))
+      return send(response, 502, { error: "Unexpected upstream content." }, requestOrigin);
 
     // RescueGroups' CDN is hostname-locked and trusted elsewhere in this
     // file the same way -- buffering fully before the size check (rather
     // than streaming with a running byte-counter) matches that existing
     // trust level instead of adding a second, inconsistent defense here.
     const buffer = Buffer.from(await upstreamResponse.arrayBuffer());
-    if (buffer.length > maxBytes) return send(response, 502, { error: "Photo too large." }, requestOrigin);
+    if (buffer.length > maxBytes)
+      return send(response, 502, { error: "Photo too large." }, requestOrigin);
 
     response.writeHead(200, {
       "Content-Type": contentType,
       "Content-Length": buffer.length,
       "Cache-Control": "public, max-age=86400",
       "Access-Control-Allow-Origin": resolveAllowOrigin(requestOrigin),
-      "Vary": "Origin"
+      Vary: "Origin"
     });
     response.end(buffer);
   } catch (error) {
@@ -273,7 +283,9 @@ async function sendPhotoProxy(response, requestOrigin, rawUrl, buildUrl, maxByte
 }
 
 function cacheKey(location, page) {
-  const base = location.postalcode ? `zip:${location.postalcode}` : `coord:${location.lat.toFixed(2)},${location.lon.toFixed(2)}`;
+  const base = location.postalcode
+    ? `zip:${location.postalcode}`
+    : `coord:${location.lat.toFixed(2)},${location.lon.toFixed(2)}`;
   return `${base}:p${page}`;
 }
 
@@ -285,33 +297,58 @@ export const server = createServer(async (request, response) => {
   const origin = request.headers.origin;
   if (request.method === "OPTIONS") return send(response, 204, {}, origin);
   if (request.url === "/healthz") {
-    if (request.method !== "GET") return send(response, 405, { error: "Method Not Allowed" }, origin, { "Allow": "GET" });
+    if (request.method !== "GET")
+      return send(response, 405, { error: "Method Not Allowed" }, origin, { Allow: "GET" });
     // NF_DEPLOYMENT_SHA is auto-injected by Northflank at runtime (the git
     // commit hash of the running build) -- exposing it here lets automated
     // post-deploy checks confirm the *new* code is actually live, rather
     // than just that some process is answering on the port. null locally,
     // where the env var is never set.
-    return send(response, 200, { status: "ok", sha: process.env.NF_DEPLOYMENT_SHA || null }, origin);
+    return send(
+      response,
+      200,
+      { status: "ok", sha: process.env.NF_DEPLOYMENT_SHA || null },
+      origin
+    );
   }
   if (request.url.startsWith("/api/photo-thumb")) {
-    if (request.method !== "GET") return send(response, 405, { error: "Method Not Allowed" }, origin, { "Allow": "GET" });
+    if (request.method !== "GET")
+      return send(response, 405, { error: "Method Not Allowed" }, origin, { Allow: "GET" });
     const requestUrl = new URL(request.url, "http://internal");
-    return sendPhotoProxy(response, origin, requestUrl.searchParams.get("url") || "", buildPhotoThumbUrl, PHOTO_THUMB_MAX_BYTES);
+    return sendPhotoProxy(
+      response,
+      origin,
+      requestUrl.searchParams.get("url") || "",
+      buildPhotoThumbUrl,
+      PHOTO_THUMB_MAX_BYTES
+    );
   }
   if (request.url.startsWith("/api/photo-share")) {
-    if (request.method !== "GET") return send(response, 405, { error: "Method Not Allowed" }, origin, { "Allow": "GET" });
+    if (request.method !== "GET")
+      return send(response, 405, { error: "Method Not Allowed" }, origin, { Allow: "GET" });
     const requestUrl = new URL(request.url, "http://internal");
-    return sendPhotoProxy(response, origin, requestUrl.searchParams.get("url") || "", buildPhotoShareUrl, PHOTO_SHARE_MAX_BYTES);
+    return sendPhotoProxy(
+      response,
+      origin,
+      requestUrl.searchParams.get("url") || "",
+      buildPhotoShareUrl,
+      PHOTO_SHARE_MAX_BYTES
+    );
   }
   const isValidateRoute = request.url === "/api/validate-cats";
-  if (request.url !== "/api/nearby-cats" && !isValidateRoute) return send(response, 404, { error: "Not found" }, origin);
-  if (request.method !== "POST") return send(response, 405, { error: "Method Not Allowed" }, origin, { "Allow": "POST" });
+  if (request.url !== "/api/nearby-cats" && !isValidateRoute)
+    return send(response, 404, { error: "Not found" }, origin);
+  if (request.method !== "POST")
+    return send(response, 405, { error: "Method Not Allowed" }, origin, { Allow: "POST" });
 
   const retryAfterSeconds = checkRateLimit(clientIp(request));
   if (retryAfterSeconds !== null) {
     // The body is never read on this path, so (as with the 408/413 cases
     // below) the connection can't safely be reused for a next request.
-    return send(response, 429, { error: "Too many requests. Please try again later." }, origin, { "Retry-After": String(retryAfterSeconds), "Connection": "close" });
+    return send(response, 429, { error: "Too many requests. Please try again later." }, origin, {
+      "Retry-After": String(retryAfterSeconds),
+      Connection: "close"
+    });
   }
 
   try {
@@ -336,10 +373,14 @@ export const server = createServer(async (request, response) => {
     if (cached) {
       cache.delete(key);
       cache.set(key, cached);
-      if (Date.now() - cached.createdAt < CACHE_MS) return send(response, 200, { ...cached.value, cached: true }, origin);
+      if (Date.now() - cached.createdAt < CACHE_MS)
+        return send(response, 200, { ...cached.value, cached: true }, origin);
     }
 
-    const value = await findNearbyCats(safeLocation, { apiKey: process.env.RG_API_KEY, page: requestedPage });
+    const value = await findNearbyCats(safeLocation, {
+      apiKey: process.env.RG_API_KEY,
+      page: requestedPage
+    });
     cache.set(key, { createdAt: Date.now(), value });
 
     if (cache.size > MAX_CACHE_SIZE) {
@@ -351,7 +392,13 @@ export const server = createServer(async (request, response) => {
     let status = 502;
     if (error.message === "Payload too large") status = 413;
     else if (error.message === "Request timeout") status = 408;
-    else if (error instanceof SyntaxError || /Provide a five-digit|location is required|Provide 1 to \d+ numeric animal ids/.test(error.message)) status = 400;
+    else if (
+      error instanceof SyntaxError ||
+      /Provide a five-digit|location is required|Provide 1 to \d+ numeric animal ids/.test(
+        error.message
+      )
+    )
+      status = 400;
     else if (/not a recognized postalcode/i.test(error.message)) status = 400;
 
     console.error("[tabby-server]", {
@@ -369,9 +416,15 @@ export const server = createServer(async (request, response) => {
     // reused for a next request on the same socket. "Connection: close"
     // tells Node to close it once this response finishes, instead of
     // leaving it keep-alive.
-    const extraHeaders = status === 408 || status === 413 ? { "Connection": "close" } : {};
+    const extraHeaders = status === 408 || status === 413 ? { Connection: "close" } : {};
 
-    return send(response, status, { error: status < 500 ? error.message : "Unable to refresh nearby cats right now." }, origin, extraHeaders);
+    return send(
+      response,
+      status,
+      { error: status < 500 ? error.message : "Unable to refresh nearby cats right now." },
+      origin,
+      extraHeaders
+    );
   }
 });
 

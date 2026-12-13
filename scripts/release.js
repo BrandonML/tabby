@@ -34,7 +34,10 @@ function writeJsonVersion(filePath, version) {
 // to the real backend, right before packaging.
 function writeBackendUrl(filePath, backendUrl) {
   const raw = fs.readFileSync(filePath, "utf8");
-  const updated = raw.replace(/export const BACKEND_URL = ".*?";/, `export const BACKEND_URL = "${backendUrl}";`);
+  const updated = raw.replace(
+    /export const BACKEND_URL = ".*?";/,
+    `export const BACKEND_URL = "${backendUrl}";`
+  );
   if (updated === raw) {
     throw new ReleaseError(`Could not find a BACKEND_URL constant to update in ${filePath}`);
   }
@@ -49,7 +52,7 @@ function collectFiles(dir, baseDir, out = []) {
     } else if (entry.isFile()) {
       out.push({
         name: path.relative(baseDir, fullPath).split(path.sep).join("/"),
-        data: fs.readFileSync(fullPath),
+        data: fs.readFileSync(fullPath)
       });
     }
   }
@@ -59,12 +62,15 @@ function collectFiles(dir, baseDir, out = []) {
 export function run(argv, rootDir = ROOT) {
   const version = argv[2];
   const backendUrl = argv[3];
-  const usage = "Usage: npm run release <version> <backendUrl> (e.g. npm run release 0.2.0 https://tabby-api.example.com)";
+  const usage =
+    "Usage: npm run release <version> <backendUrl> (e.g. npm run release 0.2.0 https://tabby-api.example.com)";
   if (!version || !/^\d+\.\d+\.\d+$/.test(version)) {
     throw new ReleaseError(`${usage}. Got version: ${version ?? "(none)"}`);
   }
   if (!backendUrl || !/^https:\/\/.+/.test(backendUrl)) {
-    throw new ReleaseError(`${usage}. Got backendUrl: ${backendUrl ?? "(none)"} (must start with https://)`);
+    throw new ReleaseError(
+      `${usage}. Got backendUrl: ${backendUrl ?? "(none)"} (must start with https://)`
+    );
   }
 
   const manifestPath = path.join(rootDir, "manifest.json");
@@ -104,7 +110,8 @@ export function run(argv, rootDir = ROOT) {
   }
 }
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+const isMain =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain) {
   try {
     const zipPath = run(process.argv);

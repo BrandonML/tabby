@@ -13,8 +13,16 @@ export async function fetchAvailableIds(ids, signal) {
   const backendUrl = BACKEND_URL.replace(/\/$/, "");
   const available = new Set();
   for (let i = 0; i < ids.length; i += VALIDATE_BATCH_SIZE) {
-    const response = await fetch(`${backendUrl}/api/validate-cats`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids: ids.slice(i, i + VALIDATE_BATCH_SIZE) }), signal });
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || "Could not validate cats.");
+    const response = await fetch(`${backendUrl}/api/validate-cats`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ids: ids.slice(i, i + VALIDATE_BATCH_SIZE) }),
+      signal
+    });
+    if (!response.ok)
+      throw new Error(
+        (await response.json().catch(() => ({}))).error || "Could not validate cats."
+      );
     const { availableIds } = await response.json();
     if (!Array.isArray(availableIds)) throw new Error("Malformed validation response.");
     availableIds.forEach((id) => available.add(String(id)));

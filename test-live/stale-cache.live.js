@@ -22,7 +22,11 @@ const DAY = 24 * 60 * 60 * 1000;
 const ZIP = "10001";
 // 12 digits is the longest id the server accepts, and far past any real
 // RescueGroups animal id (currently 8 digits), so these can never be listed.
-const deadCard = (template, n) => ({ ...template, id: String(999999999990 + n), name: `DEAD-${n}` });
+const deadCard = (template, n) => ({
+  ...template,
+  id: String(999999999990 + n),
+  name: `DEAD-${n}`
+});
 
 describe("stale-cache revalidation against the real RescueGroups API", () => {
   let backendUrl;
@@ -35,7 +39,14 @@ describe("stale-cache revalidation against the real RescueGroups API", () => {
   };
   const cacheOf = (cards, { ageDays, page = 1, seenIds = [] }) => ({
     settings: { postalcode: ZIP, location: null },
-    feedCache: { cards, fetchedAt: Date.now() - ageDays * DAY, location: { postalcode: ZIP }, page, radiusMiles: 25, seenIds }
+    feedCache: {
+      cards,
+      fetchedAt: Date.now() - ageDays * DAY,
+      location: { postalcode: ZIP },
+      page,
+      radiusMiles: 25,
+      seenIds
+    }
   });
 
   before(async () => {
@@ -62,28 +73,67 @@ describe("stale-cache revalidation against the real RescueGroups API", () => {
 
     const validateRequests = tab.requestsTo("/api/validate-cats");
     const ids = store.feedCache.cards.map((card) => card.id);
-    console.log("[live] validate requests:", validateRequests.length, "| pool", pool.length, "->", ids.length);
-    assert.strictEqual(validateRequests.length, Math.ceil(pool.length / 100), "one request per up-to-100 ids");
-    assert.strictEqual(tab.requestsTo("/api/nearby-cats").length, 0, "validation alone is enough: no search, no new page");
-    assert.deepStrictEqual(ids.filter((id) => dead.some((card) => card.id === id)), [], "every dead card was dropped");
+    console.log(
+      "[live] validate requests:",
+      validateRequests.length,
+      "| pool",
+      pool.length,
+      "->",
+      ids.length
+    );
+    assert.strictEqual(
+      validateRequests.length,
+      Math.ceil(pool.length / 100),
+      "one request per up-to-100 ids"
+    );
+    assert.strictEqual(
+      tab.requestsTo("/api/nearby-cats").length,
+      0,
+      "validation alone is enough: no search, no new page"
+    );
+    assert.deepStrictEqual(
+      ids.filter((id) => dead.some((card) => card.id === id)),
+      [],
+      "every dead card was dropped"
+    );
     const kept = realCards.filter((card) => ids.includes(card.id)).length;
-    assert.ok(kept >= realCards.length - 2, `real cats should survive (kept ${kept} of ${realCards.length}; a couple may be adopted mid-test)`);
+    assert.ok(
+      kept >= realCards.length - 2,
+      `real cats should survive (kept ${kept} of ${realCards.length}; a couple may be adopted mid-test)`
+    );
     assert.strictEqual(store.feedCache.page, 1);
     assert.strictEqual(store.feedCache.fetchedAt, staleFetchedAt);
     assert.ok(Date.now() - store.feedCache.validatedAt < 60_000, "validatedAt was stamped");
-    assert.ok(!store.feedCache.seenIds.includes(dead[0].id), "a dead card's seen id was dropped too");
+    assert.ok(
+      !store.feedCache.seenIds.includes(dead[0].id),
+      "a dead card's seen id was dropped too"
+    );
     assert.ok(!tab.shownName().startsWith("DEAD-"), "a dead card was never shown");
   });
 
   it("restarts from page 1 with a fresh pool when every cached card is dead", async () => {
     cache.clear(); // the server's 3-minute response cache: a real week would have expired it
-    const store = cacheOf([0, 1, 2].map((n) => deadCard(realCards[0], n)), { ageDays: 35, page: 4 });
+    const store = cacheOf(
+      [0, 1, 2].map((n) => deadCard(realCards[0], n)),
+      { ageDays: 35, page: 4 }
+    );
 
     const tab = await openTab(store);
 
     const searches = tab.requestsTo("/api/nearby-cats");
-    console.log("[live] nearby requests:", searches.length, "| pages:", searches.map((s) => s.body.page), "| new pool:", store.feedCache.cards.length);
-    assert.deepStrictEqual(searches.map((s) => s.body.page), [1], "a dead pool restarts pagination instead of walking further out");
+    console.log(
+      "[live] nearby requests:",
+      searches.length,
+      "| pages:",
+      searches.map((s) => s.body.page),
+      "| new pool:",
+      store.feedCache.cards.length
+    );
+    assert.deepStrictEqual(
+      searches.map((s) => s.body.page),
+      [1],
+      "a dead pool restarts pagination instead of walking further out"
+    );
     assert.ok(store.feedCache.cards.length > 20);
     assert.ok(store.feedCache.cards.every((card) => !card.id.startsWith("99999999999")));
     assert.strictEqual(store.feedCache.page, 1);

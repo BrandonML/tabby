@@ -15,6 +15,7 @@ Tabby is a Manifest V3 new-tab extension (Chrome Web Store and Edge Add-ons) bac
 | Task | Command |
 |---|---|
 | Install | `npm ci` |
+| Format | `npm run format` (Prettier, js/json/css; CI runs `npm run format:check`) |
 | Lint | `npm run lint` (ESLint; `no-eval`, `no-implied-eval`, `no-new-func`, `no-script-url` enforced) |
 | Test | `npm test` (`node --test`) |
 | Live API test | `npm run test:live` (needs real `RG_API_KEY` in `.env`; manual only) |
@@ -54,5 +55,5 @@ Chrome Web Store or Edge submission, changing the Northflank service or its aler
 
 ## 8. Known gotchas
 - `main` is protected by a ruleset requiring a PR and the `test` check; bundle several branches through `dev` only when deliberately shipping them together.
-- No formatter by design (README, Validation). `dev.rules.code-quality` asks for one; adding Prettier is a separate decision and PR.
+- Prettier formats `*.js`, `*.json`, `*.css` (config `.prettierrc.json`, ignores `.prettierignore`: markdown, HTML harnesses, `webstore/`, `manifest.json`). Run `npm run format` before committing; CI fails on `format:check`. Mass reformats go in their own commit.
 - Runtime upgrade to the current Node LTS touches the production `Dockerfile`: do it as its own PR with a deploy-verify run.

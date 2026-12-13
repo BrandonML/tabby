@@ -27,20 +27,39 @@ function readExtensionFile(name) {
 // the harness runs it as a classic script, so its imports are replaced with
 // the imported files' own source.
 function buildScript(backendUrl) {
-  const errorMessages = readExtensionFile("error-messages.js").replace(/export function/g, "function");
-  const config = readExtensionFile("config.js").replace("export const", "const").replace("http://localhost:8787", backendUrl);
-  const location = readExtensionFile("location.js").replace("export async function", "async function");
-  const availability = readExtensionFile("availability.js").replace(/import .*?;/, "").replace(/export /g, "");
+  const errorMessages = readExtensionFile("error-messages.js").replace(
+    /export function/g,
+    "function"
+  );
+  const config = readExtensionFile("config.js")
+    .replace("export const", "const")
+    .replace("http://localhost:8787", backendUrl);
+  const location = readExtensionFile("location.js").replace(
+    "export async function",
+    "async function"
+  );
+  const availability = readExtensionFile("availability.js")
+    .replace(/import .*?;/, "")
+    .replace(/export /g, "");
   const script = readExtensionFile("newtab.js")
-    .replace(/import \{ classifyRefreshError, isInvalidZipError \} from "\.\/error-messages\.js";/, () => errorMessages)
+    .replace(
+      /import \{ classifyRefreshError, isInvalidZipError \} from "\.\/error-messages\.js";/,
+      () => errorMessages
+    )
     .replace(/import \{ BACKEND_URL \} from "\.\/config\.js";/, () => config)
     .replace(/import \{ locationFromBrowser \} from "\.\/location\.js";/, () => location)
-    .replace(/import \{ AVAILABILITY_MAX_AGE_MS, fetchAvailableIds \} from "\.\/availability\.js";/, () => availability);
+    .replace(
+      /import \{ AVAILABILITY_MAX_AGE_MS, fetchAvailableIds \} from "\.\/availability\.js";/,
+      () => availability
+    );
   // The file ends by starting itself. The harness starts it explicitly so a
   // caller can await it, and must not run it twice -- so the auto-start goes,
   // and if it can't be found, fail loudly rather than silently double-start.
   const autoStart = /\r?\nstart\(\);\r?\nupdateSavedHeaderIndicator\(\);\s*$/;
-  if (!autoStart.test(script)) throw new Error("newtab-harness: could not find newtab.js's trailing start() call -- update the harness.");
+  if (!autoStart.test(script))
+    throw new Error(
+      "newtab-harness: could not find newtab.js's trailing start() call -- update the harness."
+    );
   return script.replace(autoStart, "\n");
 }
 
@@ -53,13 +72,21 @@ export function openSaved({ backendUrl, store }) {
   const { window } = dom;
   const requests = [];
   let finish;
-  const done = new Promise((resolve) => { finish = resolve; });
+  const done = new Promise((resolve) => {
+    finish = resolve;
+  });
 
   window.chrome = {
     storage: {
       local: {
-        get: async (keys) => Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map((key) => [key, structuredClone(store[key])])),
-        set: async (value) => { Object.assign(store, structuredClone(value)); setTimeout(finish, 0); }
+        get: async (keys) =>
+          Object.fromEntries(
+            (Array.isArray(keys) ? keys : [keys]).map((key) => [key, structuredClone(store[key])])
+          ),
+        set: async (value) => {
+          Object.assign(store, structuredClone(value));
+          setTimeout(finish, 0);
+        }
       }
     }
   };
@@ -68,9 +95,16 @@ export function openSaved({ backendUrl, store }) {
     return nativeFetch(url, { ...options, signal: undefined });
   };
 
-  const inline = (name) => readExtensionFile(name).replace(/import .*?;/, "").replace(/export /g, "");
+  const inline = (name) =>
+    readExtensionFile(name)
+      .replace(/import .*?;/, "")
+      .replace(/export /g, "");
   const scriptEl = window.document.createElement("script");
-  scriptEl.textContent = [inline("config.js").replace("http://localhost:8787", backendUrl), inline("availability.js"), inline("saved.js")].join("\n");
+  scriptEl.textContent = [
+    inline("config.js").replace("http://localhost:8787", backendUrl),
+    inline("availability.js"),
+    inline("saved.js")
+  ].join("\n");
   window.document.body.appendChild(scriptEl);
 
   return { window, requests, settled: () => done };
@@ -89,8 +123,13 @@ export function openNewtab({ backendUrl, store }) {
   window.chrome = {
     storage: {
       local: {
-        get: async (keys) => Object.fromEntries((Array.isArray(keys) ? keys : [keys]).map((key) => [key, structuredClone(store[key])])),
-        set: async (value) => { Object.assign(store, structuredClone(value)); }
+        get: async (keys) =>
+          Object.fromEntries(
+            (Array.isArray(keys) ? keys : [keys]).map((key) => [key, structuredClone(store[key])])
+          ),
+        set: async (value) => {
+          Object.assign(store, structuredClone(value));
+        }
       }
     },
     runtime: { openOptionsPage() {}, getURL: (file) => file },
@@ -98,7 +137,11 @@ export function openNewtab({ backendUrl, store }) {
   };
   // Node's fetch rejects jsdom's AbortSignal, so requests go out without one.
   window.fetch = async (url, options = {}) => {
-    requests.push({ url, path: new URL(url).pathname, body: options.body ? JSON.parse(options.body) : null });
+    requests.push({
+      url,
+      path: new URL(url).pathname,
+      body: options.body ? JSON.parse(options.body) : null
+    });
     return nativeFetch(url, { ...options, signal: undefined });
   };
 

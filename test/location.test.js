@@ -40,6 +40,9 @@ describe("locationFromBrowser", () => {
       }
     });
 
-    await assert.rejects(() => locationFromBrowser(), (err) => err === geoError);
+    await assert.rejects(
+      () => locationFromBrowser(),
+      (err) => err === geoError
+    );
   });
 });
