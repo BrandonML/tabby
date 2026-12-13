@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
-import { run, ReleaseError } from "../scripts/release.js";
+import { run, runBuildOnly, buildZip, ReleaseError } from "../scripts/release.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
@@ -127,5 +127,31 @@ describe("release script", () => {
       assert.notStrictEqual(name, "package-lock.json");
       assert.notStrictEqual(name, "package.json");
     }
+  });
+
+  it("buildZip leaves versions alone and matches what `release` would ship for that version", () => {
+    const url = "https://tabby-api.example.com";
+    const before = fs.readFileSync(path.join(tmpDir, "manifest.json"), "utf8");
+    const version = JSON.parse(before).version;
+
+    const zipOnly = runBuildOnly(["node", "release.js", url], tmpDir);
+    assert.strictEqual(zipOnly, path.join(tmpDir, "dist", `v${version}.zip`));
+    assert.strictEqual(fs.readFileSync(path.join(tmpDir, "manifest.json"), "utf8"), before);
+
+    const fromRelease = run(["node", "release.js", version, url], tmpDir);
+    const names = (zipPath) =>
+      readZipEntries(fs.readFileSync(zipPath))
+        .map((entry) => `${entry.name}:${entry.data.length}`)
+        .sort();
+    assert.deepStrictEqual(names(zipOnly), names(fromRelease));
+  });
+
+  it("buildZip rejects a missing or non-https backendUrl", () => {
+    assert.throws(() => runBuildOnly(["node", "release.js"], tmpDir), ReleaseError);
+    assert.throws(
+      () => runBuildOnly(["node", "release.js", "http://x.example.com"], tmpDir),
+      ReleaseError
+    );
+    assert.strictEqual(typeof buildZip, "function");
   });
 });

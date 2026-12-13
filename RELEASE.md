@@ -19,14 +19,15 @@ Steps to ship a change to `main`, which auto-deploys the server to Northflank, a
 
 ## 3. Post-merge (fully automated — just watch)
 
-- [ ] `.github/workflows/tag-release.yml` tags the commit `v<version>` (read from `manifest.json`). Check the repo's Tags page.
+- [ ] `.github/workflows/tag-release.yml` runs only when the merge changed the `manifest.json` version: it tags the commit `v<version>`, creates the GitHub Release with generated notes, and dispatches `release-zip.yml`. Check the repo's Releases page.
+- [ ] `.github/workflows/release-zip.yml` builds the store zip from the tag (same code as `npm run release`, minus the version bump), validates it (manifest at the zip root, no forbidden files, version equals the tag, production `BACKEND_URL` baked in) and attaches `v<version>.zip` to the Release. If it fails, fix forward and re-run it from the Actions tab with `ref` = the tag.
 - [ ] `.github/workflows/deploy-verify.yml` polls the live server's `/healthz` until it reports this exact commit's SHA (`NF_DEPLOYMENT_SHA`, injected by Northflank), then smoke-tests `/api/nearby-cats`, `/api/validate-cats`, `/api/photo-thumb`, and `/api/photo-share` against production. **A green run is the signal that it's safe to proceed to store submission.** If it goes red or times out, stop and check the `tabby` service's build/deploy status directly on Northflank before doing anything else.
 
 ## 4. Store submission (manual — both stores require a human in their dashboard)
 
-- [ ] Build the release zip: `npm run release <version> https://p01--tabby--bklqdgzwx4md.code.run`
+- [ ] Get the release zip: download `v<version>.zip` from the GitHub Release (built by `release-zip.yml`). Fallback if CI is unavailable: `npm run release:zip -- https://p01--tabby--bklqdgzwx4md.code.run` on the tag checkout.
 - [ ] Double-check [webstore/WEBSTORE.md](webstore/WEBSTORE.md)'s listing copy and screenshots match what's about to ship — this should already be handled by the §2 documentation currency check, this is just the last look before it's public.
-- [ ] Upload `dist/v<version>.zip` to the Chrome Web Store dashboard, submit for review.
+- [ ] Upload `v<version>.zip` to the Chrome Web Store dashboard, submit for review.
 - [ ] Upload the same zip to the Edge Add-ons dashboard, submit for review.
 
 ## If a release fails
